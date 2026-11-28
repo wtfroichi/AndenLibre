@@ -23,6 +23,8 @@ class TicketBarcode {
     this.rawFormat,
   });
 
+  bool get hasFullPayload => message.trim().length >= 32;
+
   factory TicketBarcode.fromJson(Map<String, dynamic> json) {
     final formatStr = json['format']?.toString() ?? '';
     BarcodeType format = BarcodeType.unknown;
@@ -78,6 +80,7 @@ class TicketModel {
   final String? ticketNumber;
   final String bookingReference; // Localizador
   final TicketBarcode? barcode;
+  final bool isManualEntry;
 
   const TicketModel({
     required this.id,
@@ -101,11 +104,44 @@ class TicketModel {
     this.ticketNumber,
     required this.bookingReference,
     this.barcode,
+    this.isManualEntry = false,
   });
 
   Duration get travelDuration => arrivalTime.difference(departureTime);
 
+  TicketModel copyWith({TicketBarcode? barcode}) => TicketModel(
+        id: id,
+        operator: operator,
+        origin: origin,
+        originCode: originCode,
+        destination: destination,
+        destinationCode: destinationCode,
+        departureTime: departureTime,
+        arrivalTime: arrivalTime,
+        trainNumber: trainNumber,
+        trainType: trainType,
+        coach: coach,
+        seat: seat,
+        seatClass: seatClass,
+        platform: platform,
+        arrivalPlatform: arrivalPlatform,
+        predictedPlatform: predictedPlatform,
+        predictionConfidence: predictionConfidence,
+        passengerName: passengerName,
+        ticketNumber: ticketNumber,
+        bookingReference: bookingReference,
+        barcode: barcode ?? this.barcode,
+        isManualEntry: isManualEntry,
+      );
+
   factory TicketModel.fromJson(Map<String, dynamic> json) {
+    final ticketNumber = json['ticketNumber'] as String?;
+    final rawBarcode = json['barcode'] != null
+        ? TicketBarcode.fromJson(json['barcode'] as Map<String, dynamic>)
+        : null;
+    final isLegacySyntheticBarcode = rawBarcode != null &&
+        rawBarcode.message.trim().length < 32 &&
+        rawBarcode.message.trim() == ticketNumber?.trim();
     return TicketModel(
       id: json['id'] as String,
       operator: RailOperator.values.byName(json['operator'] as String),
@@ -125,11 +161,10 @@ class TicketModel {
       predictedPlatform: json['predictedPlatform'] as String?,
       predictionConfidence: (json['predictionConfidence'] as num?)?.toDouble(),
       passengerName: json['passengerName'] as String,
-      ticketNumber: json['ticketNumber'] as String?,
+      ticketNumber: ticketNumber,
       bookingReference: json['bookingReference'] as String,
-      barcode: json['barcode'] != null
-          ? TicketBarcode.fromJson(json['barcode'] as Map<String, dynamic>)
-          : null,
+      barcode: rawBarcode?.hasFullPayload == true ? rawBarcode : null,
+      isManualEntry: json['isManualEntry'] as bool? ?? isLegacySyntheticBarcode,
     );
   }
 
@@ -155,6 +190,7 @@ class TicketModel {
         'passengerName': passengerName,
         if (ticketNumber != null) 'ticketNumber': ticketNumber,
         'bookingReference': bookingReference,
+        if (isManualEntry) 'isManualEntry': true,
         if (barcode != null) 'barcode': barcode!.toJson(),
       };
 }

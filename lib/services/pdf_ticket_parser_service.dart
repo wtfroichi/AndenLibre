@@ -234,13 +234,7 @@ abstract final class PdfTicketParserService {
       passengerName: passenger,
       ticketNumber: ticketNumber,
       bookingReference: localizer.toUpperCase(),
-      barcode: ticketNumber == null
-          ? null
-          : TicketBarcode(
-              message: ticketNumber,
-              format: BarcodeType.aztec,
-              rawFormat: 'PKBarcodeFormatAztec',
-            ),
+      barcode: null,
     );
   }
 

@@ -1,118 +1,123 @@
 #!/bin/zsh
-set -e
+set -euo pipefail
 
-# 1. Input de versión e notas
-echo "Introduce o número da release (ex: v0.2.0):"
-read VERSION
+VERSION="${1:-}"
+if [[ -z "$VERSION" ]]; then
+  read -r "VERSION?Introduce a etiqueta de release (por exemplo, 1.0.2rev1): "
+fi
 
-if [ -z "$VERSION" ]; then
-  echo "❌ Erro: Tes que introducir un número de versión."
+if [[ ! "$VERSION" =~ '^([0-9]+\.[0-9]+\.[0-9]+)rev([1-9][0-9]*)$' ]]; then
+  print -u2 "Etiqueta non válida: usa o formato 1.0.2rev1."
+  exit 1
+fi
+BASE_VERSION="${match[1]}"
+
+PUBSPEC_VERSION=$(sed -n 's/^version: *//p' pubspec.yaml | head -n 1)
+PUBSPEC_BASE=$(print -r -- "$PUBSPEC_VERSION" | sed 's/+.*//')
+if [[ "$PUBSPEC_BASE" != "$BASE_VERSION" ]]; then
+  print -u2 "A versión de pubspec.yaml ($PUBSPEC_VERSION) non corresponde a $VERSION."
   exit 1
 fi
 
-PUBSPEC_VERSION=$(sed -n 's/^version: \([0-9][^+]*\).*/\1/p' pubspec.yaml)
-if [ "$PUBSPEC_VERSION" != "$VERSION" ]; then
-  echo "❌ A versión de pubspec.yaml ($PUBSPEC_VERSION) non coincide con $VERSION."
+if [[ ! -f .env.json ]]; then
+  print -u2 "Falta .env.json, necesario para compilar a aplicación."
   exit 1
 fi
-
 if ! gh auth status >/dev/null 2>&1; then
-  echo "❌ Inicia sesión en GitHub con gh auth login antes de publicar."
+  print -u2 "Inicia sesión en GitHub con gh auth login antes de publicar."
   exit 1
 fi
-
 if ! git ls-remote origin HEAD >/dev/null 2>&1; then
-  echo "❌ Non hai conexión co repositorio de GitHub. Non se iniciou a release."
+  print -u2 "Non hai conexión co repositorio de GitHub. Non se iniciou a release."
+  exit 1
+fi
+if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1 ||
+  gh release view "$VERSION" >/dev/null 2>&1; then
+  print -u2 "Xa existe a etiqueta ou a release $VERSION en GitHub."
+  exit 1
+fi
+if [[ "$(git branch --show-current)" != "main" ]]; then
+  print -u2 "Cambia á rama main antes de publicar."
+  exit 1
+fi
+if ! git diff --cached --quiet; then
+  print -u2 "Hai cambios xa preparados en Git. Retíraos do staging antes de publicar."
   exit 1
 fi
 
-if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
-  echo "❌ Xa existe a etiqueta $VERSION en GitHub."
-  exit 1
+NOTES="${2:-}"
+if [[ -z "$NOTES" && -t 0 ]]; then
+  read -r "NOTES?Describe brevemente as novidades: "
+fi
+if [[ -z "$NOTES" ]]; then
+  NOTES="Correccións e melloras de estabilidade en AndénLibre."
 fi
 
-if gh release view "$VERSION" >/dev/null 2>&1; then
-  echo "❌ Xa existe unha release de GitHub para $VERSION."
-  exit 1
-fi
-
-echo "Describe brevemente as novidades (preme Enter para usar o texto por defecto):"
-read NOVIDADES
-
-if [ -z "$NOVIDADES" ]; then
-  NOVIDADES="Nova versión de AndénLibre con melloras xerais, novos temas, mapas renovados e correccións de erros."
-fi
-
-# 2. Crear un espazo illado para os paquetes desta release
 RELEASE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/andenlibre-release-${VERSION}.XXXXXX")
-WEB_ZIP="$RELEASE_DIR/AndenLibre-Web.zip"
-IOS_IPA="$RELEASE_DIR/AndenLibre-iOS-iPadOS.ipa"
-MAC_ZIP="$RELEASE_DIR/AndenLibre-macOS.zip"
-echo "📦 Os paquetes desta release gardaranse en $RELEASE_DIR"
+PUBLISHED=0
+cleanup_release_dir() {
+  if [[ "$PUBLISHED" == "1" ]]; then
+    rm -rf -- "$RELEASE_DIR"
+  else
+    print "Os artefactos de diagnóstico consérvanse en $RELEASE_DIR"
+  fi
+}
+trap cleanup_release_dir EXIT
 
-# 3. Compilar as 4 plataformas
-echo "🌐 Compilando (1/4) Web..."
+WEB_ZIP="$RELEASE_DIR/AndenLibre-${VERSION}-Web.zip"
+IOS_IPA="$RELEASE_DIR/AndenLibre-${VERSION}-iOS-iPadOS.ipa"
+MAC_ZIP="$RELEASE_DIR/AndenLibre-${VERSION}-macOS.zip"
+
+print "Compilando web…"
 flutter build web --release --dart-define-from-file=.env.json
 (cd build/web && zip -r -q "$WEB_ZIP" .)
-echo "✅ Web lista!"
 
-echo "🤖 Compilando (2/4) Android (APK)..."
+print "Compilando Android…"
 flutter build apk --release --dart-define-from-file=.env.json
-echo "✅ Android listo!"
 
-echo "📱 Compilando (3/4) iOS / iPadOS (IPA sen asinar)..."
+print "Compilando iOS/iPadOS…"
 flutter build ios --release --dart-define-from-file=.env.json --no-codesign
 mkdir -p "$RELEASE_DIR/Payload"
-cp -r build/ios/iphoneos/Runner.app "$RELEASE_DIR/Payload/"
+cp -R build/ios/iphoneos/Runner.app "$RELEASE_DIR/Payload/"
 (cd "$RELEASE_DIR" && zip -r -q "$IOS_IPA" Payload)
-echo "✅ iOS/iPadOS listo!"
 
-echo "💻 Compilando (4/4) macOS (APP sen asinar)..."
+print "Compilando macOS…"
 flutter build macos --release --dart-define-from-file=.env.json
-MAC_APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -n 1)
+MAC_APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
+if [[ -z "$MAC_APP" ]]; then
+  print -u2 "Non se atopou a aplicación macOS compilada."
+  exit 1
+fi
 ditto -c -k --sequesterRsrc --keepParent "$MAC_APP" "$MAC_ZIP"
-echo "✅ macOS listo!"
 
-# 4. Gardar cambios e build/web no repositorio (Commit + Push)
-echo "📦 Subindo código e build web ao repositorio (git add, commit, push)..."
 git add \
-  lib/main.dart \
-  lib/features/4_settings/settings_screen.dart \
-  macos/Runner/Assets.xcassets/AppIcon.appiconset \
-  macos/Runner/Base.lproj/MainMenu.xib \
-  macos/Runner/MainFlutterWindow.swift \
+  ios/Runner/Info.plist \
+  lib/core/constants/app_strings.dart \
+  lib/features/1_import/import_screen.dart \
+  lib/features/2_tickets/ticket_detail_sheet.dart \
+  lib/features/2_tickets/tickets_screen.dart \
+  lib/models/ticket_model.dart \
+  lib/services/pdf_ticket_parser_service.dart \
   pubspec.yaml \
+  pubspec.lock \
   release.sh \
   build/web
-if ! git diff --cached --quiet; then
-  git commit -m "Release $VERSION: $NOVIDADES"
-  git push
-  echo "✅ Código e Web subidos a GitHub!"
-else
-  echo "ℹ️ Non había cambios novos pendentes de commit, continuando..."
-fi
+git diff --cached --check
+git commit -m "Release $VERSION: $NOTES"
+git push origin main
 
-# 5. Texto completo para a Release
-DESCRICION="## Novidades en $VERSION
+RELEASE_NOTES="## Novidades en $VERSION
 
-$NOVIDADES
+$NOTES
 
----
-
-### 📦 Ficheiros incluídos e como instalalos
-
-* **Android (\`AndenLibre-${VERSION}-Android.apk\`):** Descarga e instala o APK directamente no teléfono ou na tableta.
-* **iOS / iPadOS (\`AndenLibre-${VERSION}-iOS-iPadOS.ipa\`):** Paquete sen asinar para instalar con **Sideloadly** ou **AltStore**.
-* **macOS (\`AndenLibre-${VERSION}-macOS.zip\`):** Descomprime o ZIP e move a aplicación a *Aplicacións*.
-* **Web (\`AndenLibre-${VERSION}-Web.zip\`):** Arquivos estáticos da aplicación."
-
-echo "🚀 Publicando Release $VERSION en GitHub..."
+Paquetes dispoñibles para Android, iOS/iPadOS, macOS e web. A aplicación iOS/iPadOS publícase sen asinar."
 gh release create "$VERSION" \
-  build/app/outputs/flutter-apk/app-release.apk#AndenLibre-${VERSION}-Android.apk \
+  "build/app/outputs/flutter-apk/app-release.apk#AndenLibre-${VERSION}-Android.apk" \
   "$IOS_IPA#AndenLibre-${VERSION}-iOS-iPadOS.ipa" \
   "$MAC_ZIP#AndenLibre-${VERSION}-macOS.zip" \
   "$WEB_ZIP#AndenLibre-${VERSION}-Web.zip" \
   --title "AndénLibre $VERSION" \
-  --notes "$DESCRICION"
+  --notes "$RELEASE_NOTES"
 
-echo "🎉 Release $VERSION publicada con éxito! Paquetes: $RELEASE_DIR"
+PUBLISHED=1
+print "Release $VERSION publicada correctamente."

@@ -151,6 +151,24 @@ abstract final class AppStrings {
   static const String ticketNoBarcodeBadge = 'Billete sen código dixital';
   static const String ticketNoBarcodeDesc =
       'Amosa o teu documento de identidade e o localizador no control de acceso da estación.';
+  static const String ticketManualBarcodeNotice =
+      'Billete engadido manualmente sen código de barras orixinal. Engade o PDF, o PKPass ou escanea o código para pasar os tornos.';
+  static const String ticketBarcodeMissingNotice =
+      'Este billete non ten un código de barras orixinal completo. Engade o ficheiro ou escanea o código para acceder aos tornos.';
+  static const String ticketAddBarcode = 'Engadir código QR / Aztec';
+  static const String ticketScanBarcode = 'Escanear co dispositivo';
+  static const String ticketImportBarcode = 'Importar .pkpass ou imaxe';
+  static const String ticketPasteBarcode = 'Introducir código completo';
+  static const String ticketBarcodePayloadHint =
+      'Pega o contido completo do código de barras';
+  static const String ticketBarcodeInvalid =
+      'O código é demasiado curto para ser un código de billete válido.';
+  static const String ticketBarcodeAttached = 'Código de barras engadido';
+  static const String ticketBarcodeScanError =
+      'Non se puido ler un código de barras válido.';
+  static const String ticketCopyNumber = 'Copiar número';
+  static const String ticketCopyLocator = 'Copiar localizador';
+  static const String ticketCopied = 'Copiado';
   static const String ticketLiveActivityBtn =
       'Seguir viaxe na pantalla de bloqueo';
   static const String ticketLiveActivityActive =

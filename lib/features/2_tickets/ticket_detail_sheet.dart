@@ -1,6 +1,10 @@
+import 'package:barcode_widget/barcode_widget.dart' hide BarcodeType;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:barcode_widget/barcode_widget.dart' hide BarcodeType;
+import 'package:flutter/services.dart';
+import 'package:mobile_scanner/mobile_scanner.dart'
+    show BarcodeCapture, BarcodeFormat, MobileScanner, MobileScannerController;
 import '../../core/constants/adif_stations.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -8,16 +12,22 @@ import '../../core/theme/operator_themes.dart';
 import '../../core/widgets/glass_container.dart';
 import '../../models/ticket_model.dart';
 import '../../services/live_activity_service.dart';
+import '../../services/local_file_system.dart';
+import '../../services/pkpass_parser_service.dart';
 import '../../services/track_prediction_service.dart';
+
+enum _BarcodeAction { scan, import, paste }
 
 class TicketDetailSheet extends StatefulWidget {
   final TicketModel ticket;
   final VoidCallback onDelete;
+  final Future<void> Function(TicketModel) onUpdate;
 
   const TicketDetailSheet({
     super.key,
     required this.ticket,
     required this.onDelete,
+    required this.onUpdate,
   });
 
   @override
@@ -27,6 +37,269 @@ class TicketDetailSheet extends StatefulWidget {
 class _TicketDetailSheetState extends State<TicketDetailSheet> {
   bool _isActivityRunning = false;
   bool _isActivityLoading = false;
+
+  Future<void> _copyText(String value) async {
+    if (value.trim().isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: value.trim()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text(AppStrings.ticketCopied)),
+    );
+  }
+
+  Future<void> _attachBarcode(TicketBarcode barcode) async {
+    if (!barcode.hasFullPayload || barcode.format == BarcodeType.unknown) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(AppStrings.ticketBarcodeInvalid)),
+        );
+      }
+      return;
+    }
+    await widget.onUpdate(widget.ticket.copyWith(barcode: barcode));
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text(AppStrings.ticketBarcodeAttached)),
+    );
+  }
+
+  Future<void> _showBarcodeActions() async {
+    final action = await showModalBottomSheet<_BarcodeAction>(
+      context: context,
+      backgroundColor: AppTheme.getBackgroundColor(context),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.qr_code_scanner),
+              title: const Text(AppStrings.ticketScanBarcode),
+              onTap: () => Navigator.pop(sheetContext, _BarcodeAction.scan),
+            ),
+            ListTile(
+              leading: const Icon(Icons.file_open_outlined),
+              title: const Text(AppStrings.ticketImportBarcode),
+              onTap: () => Navigator.pop(sheetContext, _BarcodeAction.import),
+            ),
+            ListTile(
+              leading: const Icon(Icons.content_paste_go),
+              title: const Text(AppStrings.ticketPasteBarcode),
+              onTap: () => Navigator.pop(sheetContext, _BarcodeAction.paste),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case _BarcodeAction.scan:
+        final barcode = await _scanBarcode();
+        if (barcode != null) await _attachBarcode(barcode);
+      case _BarcodeAction.import:
+        await _importBarcodeFile();
+      case _BarcodeAction.paste:
+        await _pasteBarcode();
+    }
+  }
+
+  Future<TicketBarcode?> _scanBarcode() async {
+    var didScan = false;
+    return showModalBottomSheet<TicketBarcode>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.black,
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.of(sheetContext).size.height * 0.82,
+        child: Stack(
+          children: [
+            MobileScanner(
+              onDetect: (capture) {
+                if (didScan) return;
+                for (final scanned in capture.barcodes) {
+                  final value = scanned.rawValue?.trim();
+                  if (value == null || value.length < 32) continue;
+                  final format = switch (scanned.format) {
+                    BarcodeFormat.aztec => BarcodeType.aztec,
+                    BarcodeFormat.qrCode => BarcodeType.qrCode,
+                    BarcodeFormat.pdf417 => BarcodeType.pdf417,
+                    BarcodeFormat.code128 => BarcodeType.code128,
+                    _ => BarcodeType.unknown,
+                  };
+                  if (format != BarcodeType.unknown) {
+                    didScan = true;
+                    Navigator.of(sheetContext).pop(TicketBarcode(
+                      message: value,
+                      format: format,
+                      rawFormat: scanned.format.name,
+                    ));
+                    return;
+                  }
+                }
+              },
+            ),
+            Positioned(
+              top: 12,
+              right: 12,
+              child: IconButton.filledTonal(
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _importBarcodeFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pkpass', 'png', 'jpg', 'jpeg'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.first;
+      if (file.name.toLowerCase().endsWith('.pkpass')) {
+        var bytes = file.bytes;
+        if (bytes == null && file.path != null && !kIsWeb) {
+          bytes = await readLocalFileBytes(file.path!);
+        }
+        if (bytes != null) {
+          final parsed = PkpassParserService.parse(
+            bytes,
+          );
+          final barcode = parsed.barcode;
+          if (barcode != null) await _attachBarcode(barcode);
+          return;
+        }
+      } else if (!kIsWeb && file.path != null) {
+        final scannerController = MobileScannerController();
+        late final BarcodeCapture? capture;
+        try {
+          capture = await scannerController.analyzeImage(file.path!);
+        } finally {
+          await scannerController.dispose();
+        }
+        final scannedBarcodes = capture?.barcodes
+            .where((item) => (item.rawValue?.trim().length ?? 0) >= 32)
+            .toList();
+        final scanned = scannedBarcodes == null || scannedBarcodes.isEmpty
+            ? null
+            : scannedBarcodes.first;
+        final value = scanned?.rawValue?.trim();
+        if (scanned != null && value != null) {
+          final format = switch (scanned.format) {
+            BarcodeFormat.aztec => BarcodeType.aztec,
+            BarcodeFormat.qrCode => BarcodeType.qrCode,
+            BarcodeFormat.pdf417 => BarcodeType.pdf417,
+            BarcodeFormat.code128 => BarcodeType.code128,
+            _ => BarcodeType.unknown,
+          };
+          await _attachBarcode(TicketBarcode(
+            message: value,
+            format: format,
+            rawFormat: scanned.format.name,
+          ));
+          return;
+        }
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(AppStrings.ticketBarcodeScanError)),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(AppStrings.ticketBarcodeScanError)),
+        );
+      }
+    }
+  }
+
+  Future<void> _pasteBarcode() async {
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text(AppStrings.ticketPasteBarcode),
+        content: TextField(
+          controller: controller,
+          minLines: 3,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            hintText: AppStrings.ticketBarcodePayloadHint,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text(AppStrings.importManualCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text(AppStrings.actionConfirm),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final payload = value?.trim();
+    if (payload == null || payload.isEmpty || !mounted) return;
+    await _attachBarcode(TicketBarcode(
+      message: payload,
+      format: BarcodeType.aztec,
+      rawFormat: 'PKBarcodeFormatAztec',
+    ));
+  }
+
+  Widget _buildReferenceValue(String label, String? value, String tooltip) {
+    if (value == null || value.trim().isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.isDark(context)
+            ? Colors.white.withValues(alpha: 0.06)
+            : Colors.black.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 3),
+                SelectableText(
+                  value.trim(),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontFamily: 'monospace',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: tooltip,
+            onPressed: () => _copyText(value),
+            icon: const Icon(Icons.content_copy_rounded, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -97,9 +370,11 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
       isDark: AppTheme.isDark(context),
     );
     final ticketNumber = widget.ticket.ticketNumber?.trim();
-    final barcodeData = ticketNumber != null && ticketNumber.isNotEmpty
-        ? ticketNumber
-        : widget.ticket.barcode?.message ?? '';
+    final barcode = widget.ticket.barcode;
+    final barcodeData = barcode?.message.trim() ?? '';
+    final hasScannableBarcode = barcode != null &&
+        barcode.format != BarcodeType.unknown &&
+        barcode.hasFullPayload;
     final originCode = _stationCodeForDisplay(widget.ticket.originCode);
     final destinationCode =
         _stationCodeForDisplay(widget.ticket.destinationCode);
@@ -311,8 +586,7 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
             ),
             const SizedBox(height: 16),
 
-            if (widget.ticket.barcode != null &&
-                widget.ticket.barcode!.format != BarcodeType.unknown) ...[
+            if (hasScannableBarcode) ...[
               // High-Contrast Bright Aztec/QR Card
               Container(
                 padding:
@@ -333,12 +607,9 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                   children: [
                     SizedBox(
                       width: 220,
-                      height:
-                          widget.ticket.barcode?.format == BarcodeType.pdf417
-                              ? 140
-                              : 180,
+                      height: barcode.format == BarcodeType.pdf417 ? 140 : 180,
                       child: _buildBarcode(
-                        widget.ticket.barcode!,
+                        barcode,
                         barcodeData,
                       ),
                     ),
@@ -367,7 +638,7 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                 ),
               ),
             ] else ...[
-              // Stylized boarding summary badge when ticket has no barcode
+              // Reference card for tickets without a verified full payload.
               GlassContainer(
                 padding: const EdgeInsets.all(22),
                 borderRadius: 24,
@@ -402,8 +673,23 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                       ),
                     ),
                     const SizedBox(height: 6),
+                    const SizedBox(height: 12),
+                    _buildReferenceValue(
+                      AppStrings.ticketNumber,
+                      ticketNumber,
+                      AppStrings.ticketCopyNumber,
+                    ),
+                    const SizedBox(height: 8),
+                    _buildReferenceValue(
+                      AppStrings.ticketLocalizer,
+                      widget.ticket.bookingReference,
+                      AppStrings.ticketCopyLocator,
+                    ),
+                    const SizedBox(height: 14),
                     Text(
-                      AppStrings.ticketNoBarcodeDesc,
+                      widget.ticket.isManualEntry
+                          ? AppStrings.ticketManualBarcodeNotice
+                          : AppStrings.ticketBarcodeMissingNotice,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -412,25 +698,12 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: style.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: style.primary.withValues(alpha: 0.35),
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        '${AppStrings.ticketLocalizer}: ${widget.ticket.bookingReference}',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                          color: onSurface,
-                        ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _showBarcodeActions,
+                        icon: const Icon(Icons.qr_code_scanner),
+                        label: const Text(AppStrings.ticketAddBarcode),
                       ),
                     ),
                   ],

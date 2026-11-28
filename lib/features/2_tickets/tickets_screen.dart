@@ -51,6 +51,7 @@ class TicketsScreenState extends State<TicketsScreen> {
       builder: (_) => TicketDetailSheet(
         ticket: ticket,
         onDelete: () => widget.ticketRepository.deleteTicket(ticket.id),
+        onUpdate: widget.ticketRepository.saveTicket,
       ),
     );
   }

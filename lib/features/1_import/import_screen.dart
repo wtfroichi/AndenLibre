@@ -103,6 +103,7 @@ class _ImportScreenState extends State<ImportScreen> {
       builder: (_) => TicketDetailSheet(
         ticket: ticket,
         onDelete: () => widget.ticketRepository.deleteTicket(ticket.id),
+        onUpdate: widget.ticketRepository.saveTicket,
       ),
     );
   }
@@ -843,11 +844,8 @@ class _ImportScreenState extends State<ImportScreen> {
                                   : platformCtrl.text.trim(),
                               passengerName: passengerCtrl.text.trim(),
                               bookingReference: localizerCtrl.text.trim(),
-                              barcode: TicketBarcode(
-                                message: ticketNumber.trim(),
-                                format: BarcodeType.aztec,
-                                rawFormat: 'PKBarcodeFormatAztec',
-                              ),
+                              barcode: null,
+                              isManualEntry: true,
                             );
 
                             await widget.ticketRepository.saveTicket(ticket);

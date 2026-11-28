@@ -1,7 +1,7 @@
 name: anden_libre
 description: "AndénLibre - Multimodal rail companion for iOS"
 publish_to: "none"
-version: 1.0.2+1
+version: 1.0.2+2
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -25,6 +25,7 @@ dependencies:
   url_launcher: ^6.3.3
   http: ^1.6.0
   supabase_flutter: ^2.18.3
+  mobile_scanner: ^7.5.0
 
 dev_dependencies:
   flutter_test:

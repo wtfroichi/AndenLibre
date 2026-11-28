@@ -35,6 +35,8 @@
 	<string>AndénLibre</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Usamos a túa localización durante a viaxe con seguimento activo para pechar a actividade ao chegar á estación de destino. As comprobacións fanse cada 15 minutos.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>AndénLibre precisa acceder á cámara para escanear o código de barras do billete.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
