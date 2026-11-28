@@ -29,6 +29,7 @@ import java.io.FileOutputStream
 class MainActivity : FlutterActivity() {
     private var sharingChannel: MethodChannel? = null
     private var initialSharedPath: String? = null
+    private var initialTicketId: String? = null
     private var notificationPermissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,6 +89,11 @@ class MainActivity : FlutterActivity() {
                 val path = initialSharedPath
                 initialSharedPath = null
                 result.success(path)
+            }
+            "getInitialTicketId" -> {
+                val ticketId = initialTicketId
+                initialTicketId = null
+                result.success(ticketId)
             }
             "getSharedInbox" -> {
                 val inbox = File(cacheDir, "shared_inbox")
@@ -242,6 +248,10 @@ class MainActivity : FlutterActivity() {
             id,
             Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                val ticketId = args["ticketId"] as? String
+                if (!ticketId.isNullOrEmpty()) {
+                    data = Uri.parse("andenlibre://ticket/${Uri.encode(ticketId)}")
+                }
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -325,6 +335,14 @@ class MainActivity : FlutterActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
         intent.data?.let { uri ->
+            if (uri.scheme == "andenlibre" && uri.host == "ticket") {
+                val ticketId = uri.pathSegments.firstOrNull()
+                if (!ticketId.isNullOrEmpty()) {
+                    initialTicketId = ticketId
+                    sharingChannel?.invokeMethod("onOpenTicket", ticketId)
+                }
+                return
+            }
             if (uri.scheme == "https" &&
                 uri.host == "pay.google.com" &&
                 uri.path?.startsWith("/gp/v/save/") == true

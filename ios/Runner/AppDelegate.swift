@@ -104,6 +104,9 @@ import Vision
       case "getInitialPass":
         result(SceneDelegate.initialPassPath)
         SceneDelegate.initialPassPath = nil
+      case "getInitialTicketId":
+        result(SceneDelegate.initialTicketId)
+        SceneDelegate.initialTicketId = nil
       case "getSharedInbox":
         result(SharedInbox.filePaths())
       case "removeSharedInboxItem":
@@ -211,6 +214,15 @@ import Vision
     open url: URL,
     options: [UIApplication.OpenURLOptionsKey: Any] = [:]
   ) -> Bool {
+    if url.scheme == "andenlibre", url.host == "ticket",
+       let ticketId = url.pathComponents.dropFirst().first {
+      if let channel = SceneDelegate.channel {
+        channel.invokeMethod("onOpenTicket", arguments: ticketId)
+      } else {
+        SceneDelegate.initialTicketId = ticketId
+      }
+      return true
+    }
     if url.scheme == "andenlibre", url.host == "import-inbox" {
       if let channel = SceneDelegate.channel {
         channel.invokeMethod("onImportInbox", arguments: nil)

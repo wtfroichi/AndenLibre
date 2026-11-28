@@ -3,6 +3,7 @@ import UIKit
 
 class SceneDelegate: FlutterSceneDelegate {
   static var initialPassPath: String?
+  static var initialTicketId: String?
   static var initialInboxImportPending = false
   static var channel: FlutterMethodChannel?
 
@@ -13,6 +14,15 @@ class SceneDelegate: FlutterSceneDelegate {
   }
 
   private func handleIncomingPassUrl(_ url: URL) {
+    if url.scheme == "andenlibre", url.host == "ticket",
+       let ticketId = url.pathComponents.dropFirst().first {
+      if let channel = SceneDelegate.channel {
+        channel.invokeMethod("onOpenTicket", arguments: ticketId)
+      } else {
+        SceneDelegate.initialTicketId = ticketId
+      }
+      return
+    }
     if url.scheme == "andenlibre", url.host == "import-inbox" {
       if let channel = SceneDelegate.channel {
         channel.invokeMethod("onImportInbox", arguments: nil)

@@ -2,6 +2,7 @@ import ActivityKit
 import Foundation
 
 enum TrainLiveActivityPayloadKey {
+    static let ticketId = "ticketId"
     static let trainNumber = "trainNumber"
     static let operatorName = "operatorName"
     static let originCode = "originCode"

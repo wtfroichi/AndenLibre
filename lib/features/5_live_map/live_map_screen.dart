@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -471,8 +471,13 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                   ),
                   const Text('·'),
                   _attributionLink(
-                    AppStrings.mapRenfeAttribution,
+                    AppStrings.mapRenfePositionsAttribution,
                     'https://data.renfe.com/dataset/posicion-vehiculos-av-ld-md',
+                  ),
+                  const Text('·'),
+                  _attributionLink(
+                    AppStrings.mapRenfeGtfsAttribution,
+                    'https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia',
                   ),
                 ],
               ),

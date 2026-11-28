@@ -17,12 +17,14 @@ class SharingService with WidgetsBindingObserver {
 
   final TicketRepository ticketRepository;
   final void Function() onTicketImported;
+  final ValueChanged<String> onOpenTicket;
   final ValueChanged<String> onImportError;
   bool _isReadingInbox = false;
 
   SharingService({
     required this.ticketRepository,
     required this.onTicketImported,
+    required this.onOpenTicket,
     required this.onImportError,
   });
 
@@ -46,10 +48,27 @@ class SharingService with WidgetsBindingObserver {
             await _processWalletUrl(url);
           }
           return;
+        case 'onOpenTicket':
+          final ticketId = call.arguments as String?;
+          if (ticketId != null && ticketId.isNotEmpty) onOpenTicket(ticketId);
+          return;
       }
     });
     unawaited(_checkInitialPass());
+    unawaited(_openInitialTicket());
     unawaited(_processSharedInbox());
+  }
+
+  Future<void> _openInitialTicket() async {
+    try {
+      final ticketId =
+          await _channel.invokeMethod<String>('getInitialTicketId');
+      if (ticketId != null && ticketId.isNotEmpty) onOpenTicket(ticketId);
+    } on MissingPluginException {
+      return;
+    } on PlatformException catch (error) {
+      _reportError(error.message ?? error.code);
+    }
   }
 
   void dispose() {

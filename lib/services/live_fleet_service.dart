@@ -109,10 +109,10 @@ class LiveFleetService {
             ? vehicleInfo['product']?.toString()
             : null;
         final serviceName = vehicleInfo is Map<String, dynamic>
-            ? vehicleInfo['serviceName']?.toString()
+            ? vehicleInfo['serviceName']?.toString() ?? label
             : null;
         final routeShortName = trip is Map<String, dynamic>
-            ? trip['routeShortName']?.toString()
+            ? trip['routeShortName']?.toString() ?? trip['routeId']?.toString()
             : null;
         final serviceBrand = isCercanias ? 'RENFE CERCANÍAS' : 'RENFE';
 

@@ -226,7 +226,9 @@ abstract final class AppStrings {
   static const String mapNoPositions =
       'Non hai posicións dispoñibles neste momento.';
   static const String mapOsmAttribution = '© OpenStreetMap contributors';
-  static const String mapRenfeAttribution = 'RENFE (CC BY 4.0)';
+  static const String mapRenfePositionsAttribution =
+      'Posicións RENFE · CC BY 4.0';
+  static const String mapRenfeGtfsAttribution = 'GTFS RENFE · CC BY 4.0';
   static const String mapSpeedUnavailable = 'Velocidade non dispoñible';
   static const String mapSpeedUnit = 'km/h';
   static const String mapDelayMinuteUnit = 'min';

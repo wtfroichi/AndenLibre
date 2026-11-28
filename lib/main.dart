@@ -17,6 +17,7 @@ import 'services/settings_service.dart';
 import 'services/sharing_service.dart';
 import 'services/supabase_adif_repository.dart';
 import 'services/ticket_repository.dart';
+import 'services/ticket_activity_automation_service.dart';
 import 'repositories/ticket_repository.dart' as account_ticket_repository;
 
 final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
@@ -24,15 +25,17 @@ final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarDividerColor: Colors.transparent,
-    ),
-  );
+  if (!kIsWeb) {
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+    );
+  }
 
   final settingsService = SettingsService();
   await settingsService.init();
@@ -117,6 +120,9 @@ class MainNavigationShell extends StatefulWidget {
 class _MainNavigationShellState extends State<MainNavigationShell> {
   int _currentIndex = 0;
   late final SharingService _sharingService;
+  late final TicketActivityAutomationService _activityAutomation;
+  final GlobalKey<TicketsScreenState> _ticketsScreenKey =
+      GlobalKey<TicketsScreenState>();
 
   static const List<String> _tabTitles = [
     AppStrings.importTitle,
@@ -132,6 +138,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     widget.settingsService.addListener(_onSettingsChanged);
     _sharingService = SharingService(
       ticketRepository: widget.ticketRepository,
+      onOpenTicket: _openTicket,
       onTicketImported: () {
         if (mounted) {
           setState(() => _currentIndex = 1);
@@ -144,6 +151,18 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       },
     );
     _sharingService.init();
+    _activityAutomation = TicketActivityAutomationService(
+      ticketRepository: widget.ticketRepository,
+      settingsService: widget.settingsService,
+    )..start();
+  }
+
+  void _openTicket(String ticketId) {
+    if (!mounted) return;
+    setState(() => _currentIndex = 1);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ticketsScreenKey.currentState?.openTicketById(ticketId);
+    });
   }
 
   void _onSettingsChanged() {
@@ -153,6 +172,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   void dispose() {
     widget.settingsService.removeListener(_onSettingsChanged);
+    _sharingService.dispose();
+    _activityAutomation.dispose();
     super.dispose();
   }
 
@@ -178,58 +199,126 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             _tabTitles[_currentIndex],
           ),
         ),
-        body: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppTheme.getBackgroundColor(context),
-            gradient: RadialGradient(
-              center: const Alignment(-0.85, -0.8),
-              radius: 1.2,
-              colors: isDark
-                  ? [
-                      AppTheme.adifTeal.withValues(alpha: 0.12),
-                      AppTheme.darkBackground,
-                    ]
-                  : [
-                      AppTheme.adifMint.withValues(alpha: 0.34),
-                      AppTheme.lightBackground,
+        body: LayoutBuilder(builder: (context, constraints) {
+          final isWideWeb = kIsWeb && constraints.maxWidth >= 900;
+          final ticketsScreen = TicketsScreen(
+            key: _ticketsScreenKey,
+            ticketRepository: widget.ticketRepository,
+          );
+          final tabs = IndexedStack(
+            index: _currentIndex,
+            children: [
+              ImportScreen(
+                ticketRepository: widget.ticketRepository,
+                adifRepository: widget.adifRepository,
+                onTicketImported: () => setState(() => _currentIndex = 1),
+                onShowDepartures: () => setState(() => _currentIndex = 2),
+                defaultStationCode: widget.settingsService.defaultStationCode,
+              ),
+              ticketsScreen,
+              StationBoardScreen(
+                adifRepository: widget.adifRepository,
+                settingsService: widget.settingsService,
+                initialStationCode: widget.settingsService.defaultStationCode,
+              ),
+              LiveMapScreen(isVisible: _currentIndex == 3),
+              SettingsScreen(
+                settingsService: widget.settingsService,
+                adifRepository: widget.adifRepository,
+                authSyncService: widget.authSyncService,
+              ),
+            ],
+          );
+
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppTheme.getBackgroundColor(context),
+              gradient: RadialGradient(
+                center: const Alignment(-0.85, -0.8),
+                radius: 1.2,
+                colors: isDark
+                    ? [
+                        AppTheme.adifTeal.withValues(alpha: 0.12),
+                        AppTheme.darkBackground,
+                      ]
+                    : [
+                        AppTheme.adifMint.withValues(alpha: 0.34),
+                        AppTheme.lightBackground,
+                      ],
+              ),
+            ),
+            child: isWideWeb
+                ? Row(
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: MediaQuery.of(context).padding.top + 56,
+                        ),
+                        child: NavigationRail(
+                          selectedIndex: _currentIndex,
+                          onDestinationSelected: (index) =>
+                              setState(() => _currentIndex = index),
+                          labelType: NavigationRailLabelType.all,
+                          destinations: const [
+                            NavigationRailDestination(
+                              icon: Icon(Icons.home_outlined),
+                              selectedIcon: Icon(Icons.home),
+                              label: Text(AppStrings.navHome),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.confirmation_number_outlined),
+                              selectedIcon: Icon(Icons.confirmation_number),
+                              label: Text(AppStrings.navTickets),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.train_outlined),
+                              selectedIcon: Icon(Icons.train),
+                              label: Text(AppStrings.navStations),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.map_outlined),
+                              selectedIcon: Icon(Icons.map_rounded),
+                              label: Text(AppStrings.navMap),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.settings_outlined),
+                              selectedIcon: Icon(Icons.settings),
+                              label: Text(AppStrings.navSettings),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1440),
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                top: MediaQuery.of(context).padding.top + 56,
+                              ),
+                              child: tabs,
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
-            ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top +
-                  (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
-                      ? 44
-                      : 56),
-            ),
-            child: IndexedStack(
-              index: _currentIndex,
-              children: [
-                ImportScreen(
-                  ticketRepository: widget.ticketRepository,
-                  adifRepository: widget.adifRepository,
-                  onTicketImported: () => setState(() => _currentIndex = 1),
-                  onShowDepartures: () => setState(() => _currentIndex = 2),
-                  defaultStationCode: widget.settingsService.defaultStationCode,
-                ),
-                TicketsScreen(ticketRepository: widget.ticketRepository),
-                StationBoardScreen(
-                  adifRepository: widget.adifRepository,
-                  settingsService: widget.settingsService,
-                  initialStationCode: widget.settingsService.defaultStationCode,
-                ),
-                LiveMapScreen(isVisible: _currentIndex == 3),
-                SettingsScreen(
-                  settingsService: widget.settingsService,
-                  adifRepository: widget.adifRepository,
-                  authSyncService: widget.authSyncService,
-                ),
-              ],
-            ),
-          ),
-        ),
-        bottomNavigationBar:
-            !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+                  )
+                : Padding(
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.of(context).padding.top +
+                          (!kIsWeb &&
+                                  defaultTargetPlatform == TargetPlatform.iOS
+                              ? 44
+                              : 56),
+                    ),
+                    child: tabs,
+                  ),
+          );
+        }),
+        bottomNavigationBar: kIsWeb && MediaQuery.sizeOf(context).width >= 900
+            ? null
+            : !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
                 ? SafeArea(
                     top: false,
                     child: Padding(

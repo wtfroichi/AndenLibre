@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -151,45 +152,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           _buildAccountCard(context),
           const SizedBox(height: 16),
-          // Section: Live Activities
-          GlassContainer(
-            padding: const EdgeInsets.all(18),
-            borderRadius: 24,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        AppStrings.settingsLiveActivities,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: onSurface,
+          if (!kIsWeb) ...[
+            // Section: Live Activities is available on native platforms.
+            GlassContainer(
+              padding: const EdgeInsets.all(18),
+              borderRadius: 24,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          AppStrings.settingsLiveActivities,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: onSurface,
+                          ),
                         ),
                       ),
-                    ),
-                    CupertinoSwitch(
-                      value: _liveActivities,
-                      activeColor: AppTheme.adifTeal,
-                      onChanged: (val) {
-                        setState(() => _liveActivities = val);
-                        _saveSettings();
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  AppStrings.settingsLiveActivitiesDesc,
-                  style: TextStyle(fontSize: 13, color: onSurfaceVariant),
-                ),
-              ],
+                      CupertinoSwitch(
+                        value: _liveActivities,
+                        activeColor: AppTheme.adifTeal,
+                        onChanged: (val) {
+                          setState(() => _liveActivities = val);
+                          _saveSettings();
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    AppStrings.settingsLiveActivitiesDesc,
+                    style: TextStyle(fontSize: 13, color: onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
+          ],
 
           // Section: Default Station
           GlassContainer(

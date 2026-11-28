@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:barcode_widget/barcode_widget.dart' hide BarcodeType;
 import '../../core/constants/adif_stations.dart';
 import '../../core/constants/app_strings.dart';
@@ -27,6 +28,13 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
   bool _isActivityRunning = false;
   bool _isActivityLoading = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _isActivityRunning =
+        LiveActivityService.instance.activeTicketId == widget.ticket.id;
+  }
+
   String _formatTime(DateTime dt) {
     return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
@@ -47,10 +55,14 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
     setState(() => _isActivityLoading = true);
     try {
       if (_isActivityRunning) {
+        await LiveActivityService.instance
+            .suppressAutomaticActivity(widget.ticket.id);
         await LiveActivityService.instance.endActivity();
         if (!mounted) return;
         setState(() => _isActivityRunning = false);
       } else {
+        await LiveActivityService.instance
+            .allowAutomaticActivity(widget.ticket.id);
         final id = await LiveActivityService.instance
             .startOrUpdateActivity(widget.ticket);
         if (!mounted) return;
@@ -471,49 +483,51 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Live Activity button — real wiring
-            GlassContainer(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              borderRadius: 24,
-              glowColor: _isActivityRunning
-                  ? AppTheme.adifTeal
-                  : AppTheme.renfePrimary,
-              onTap: _isActivityLoading ? null : _toggleLiveActivity,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (_isActivityLoading)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: AppTheme.renfePrimary),
-                    )
-                  else
-                    Icon(
+            if (!kIsWeb) ...[
+              // Live Activity button — native platforms only.
+              GlassContainer(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                borderRadius: 24,
+                glowColor: _isActivityRunning
+                    ? AppTheme.adifTeal
+                    : AppTheme.renfePrimary,
+                onTap: _isActivityLoading ? null : _toggleLiveActivity,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (_isActivityLoading)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: AppTheme.renfePrimary),
+                      )
+                    else
+                      Icon(
+                        _isActivityRunning
+                            ? Icons.lock_clock
+                            : Icons.bolt_rounded,
+                        color: _isActivityRunning
+                            ? AppTheme.adifTeal
+                            : AppTheme.renfePrimary,
+                        size: 22,
+                      ),
+                    const SizedBox(width: 8),
+                    Text(
                       _isActivityRunning
-                          ? Icons.lock_clock
-                          : Icons.bolt_rounded,
-                      color: _isActivityRunning
-                          ? AppTheme.adifTeal
-                          : AppTheme.renfePrimary,
-                      size: 22,
+                          ? AppStrings.ticketLiveActivityActive
+                          : AppStrings.ticketLiveActivityBtn,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: onSurface,
+                      ),
                     ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _isActivityRunning
-                        ? AppStrings.ticketLiveActivityActive
-                        : AppStrings.ticketLiveActivityBtn,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: onSurface,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
+            ],
 
             // Delete action
             TextButton(

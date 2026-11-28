@@ -20,13 +20,25 @@ class TicketsScreen extends StatefulWidget {
   });
 
   @override
-  State<TicketsScreen> createState() => _TicketsScreenState();
+  State<TicketsScreen> createState() => TicketsScreenState();
 }
 
-class _TicketsScreenState extends State<TicketsScreen> {
+class TicketsScreenState extends State<TicketsScreen> {
   _TripPeriod _period = _TripPeriod.upcoming;
   _DateFilter _dateFilter = _DateFilter.all;
   DateTime? _selectedDate;
+
+  void openTicketById(String ticketId) {
+    TicketModel? ticket;
+    for (final item in widget.ticketRepository.currentTickets) {
+      if (item.id == ticketId) {
+        ticket = item;
+        break;
+      }
+    }
+    if (ticket == null || !mounted) return;
+    _showTicketDetails(context, ticket);
+  }
 
   void _showTicketDetails(BuildContext context, TicketModel ticket) {
     showModalBottomSheet(

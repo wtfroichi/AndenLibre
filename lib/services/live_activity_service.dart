@@ -1,6 +1,7 @@
 import 'package:live_activities/live_activities.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/adif_stations.dart';
 import '../core/constants/app_strings.dart';
 import '../core/theme/operator_themes.dart';
@@ -23,13 +24,19 @@ class LiveActivityService {
   static const MethodChannel _iosNativeChannel =
       MethodChannel('es.andenlibre.app/live_activity');
   static const int _androidNotificationId = 4201;
+  static const String _storedActivityIdKey = 'live_activity_id';
+  static const String _storedTicketIdKey = 'live_activity_ticket_id';
+  static const String _autoSuppressedTicketIdKey =
+      'live_activity_auto_suppressed_ticket_id';
   bool _isInitialized = false;
   bool _useNativeFallbackOnly = false;
   Future<void>? _initialization;
   String? _activeActivityId;
+  String? _activeTicketId;
 
   String? get activeActivityId => _activeActivityId;
   bool get hasActiveActivity => _activeActivityId != null;
+  String? get activeTicketId => _activeTicketId;
 
   String _nativeErrorDetail(Object error) {
     if (error is PlatformException) {
@@ -90,21 +97,42 @@ class LiveActivityService {
   }
 
   Future<void> _initialize() async {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    if (kIsWeb) {
       _isInitialized = true;
       return;
     }
-    try {
-      await _liveActivities.init(appGroupId: _appGroupId);
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       _isInitialized = true;
-    } catch (error) {
-      _useNativeFallbackOnly = true;
-      _isInitialized = true;
+    } else {
+      try {
+        await _liveActivities.init(appGroupId: _appGroupId);
+        _isInitialized = true;
+      } catch (_) {
+        _useNativeFallbackOnly = true;
+        _isInitialized = true;
+      }
     }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final storedId = prefs.getString(_storedActivityIdKey);
+      final ticketId = prefs.getString(_storedTicketIdKey);
+      if (storedId == null || ticketId == null) return;
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        _activeActivityId = storedId;
+        _activeTicketId = ticketId;
+      } else {
+        final activities = await _liveActivities.getAllActivitiesIds();
+        if (activities.contains(storedId)) {
+          _activeActivityId = storedId;
+          _activeTicketId = ticketId;
+        }
+      }
+    } catch (_) {}
   }
 
   Future<String?> startOrUpdateActivity(TicketModel ticket) async {
     await init();
+    if (kIsWeb) return null;
 
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       try {
@@ -123,6 +151,7 @@ class LiveActivityService {
         final result =
             await _androidChannel.invokeMethod<int>('startOrUpdate', {
           'notificationId': _androidNotificationId,
+          'ticketId': ticket.id,
           'origin': _stationCodeForActivity(ticket.originCode),
           'destination': _stationCodeForActivity(ticket.destinationCode),
           'departureTime':
@@ -135,10 +164,10 @@ class LiveActivityService {
           'operatorName': _nonEmpty(style.name),
           'operatorPrimary': style.primary.toARGB32(),
           'trainNumber': _cleanIdentifier(ticket.trainNumber),
-          'progress': 0,
+          'progress': (_tripProgress(ticket) * 100).round(),
         });
         final id = result?.toString() ?? _androidNotificationId.toString();
-        _activeActivityId = id;
+        await _rememberActivity(id, ticket.id);
         return id;
       } on PlatformException catch (error) {
         throw LiveActivityException(
@@ -155,6 +184,7 @@ class LiveActivityService {
       isDark: true,
     );
     final activityData = <String, dynamic>{
+      'ticketId': ticket.id,
       'trainNumber': _cleanIdentifier(ticket.trainNumber),
       'operatorName': _nonEmpty(
         style.name,
@@ -170,7 +200,7 @@ class LiveActivityService {
       'platform': _nonEmpty(ticket.platform ?? ''),
       'coach': _nonEmpty(ticket.coach),
       'seat': _nonEmpty(ticket.seat),
-      'progress': 0.0,
+      'progress': _tripProgress(ticket),
       'statusText': _nonEmpty(AppStrings.stationStatusOnTime),
     };
 
@@ -199,6 +229,7 @@ class LiveActivityService {
             'data': activityData,
           });
         }
+        await _rememberActivity(id, ticket.id);
         return id;
       }
 
@@ -215,7 +246,7 @@ class LiveActivityService {
         throw const LiveActivityException(AppStrings.liveActivitySetupError);
       }
       final normalizedActivityId = _normalizeActivityId(activityId);
-      _activeActivityId = normalizedActivityId;
+      await _rememberActivity(normalizedActivityId, ticket.id);
       return normalizedActivityId;
     } on LiveActivityException {
       rethrow;
@@ -227,6 +258,7 @@ class LiveActivityService {
   }
 
   Future<void> endActivity([String? activityId]) async {
+    if (kIsWeb) return;
     final id = activityId ?? _activeActivityId;
     if (id == null) return;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -235,7 +267,7 @@ class LiveActivityService {
           'end',
           int.tryParse(id) ?? _androidNotificationId,
         );
-        _activeActivityId = null;
+        await _forgetActivity();
       } on PlatformException catch (error) {
         throw LiveActivityException(
           '${AppStrings.liveActivityEndError} (${_nativeErrorDetail(error)})',
@@ -250,9 +282,7 @@ class LiveActivityService {
       } catch (_) {
         await _iosNativeChannel.invokeMethod<void>('end', normalizedId);
       }
-      if (_activeActivityId == normalizedId) {
-        _activeActivityId = null;
-      }
+      if (_activeActivityId == normalizedId) await _forgetActivity();
     } catch (error) {
       throw LiveActivityException(
         '${AppStrings.liveActivityEndError} (${_nativeErrorDetail(error)})',
@@ -271,6 +301,8 @@ class LiveActivityService {
       }
       final normalizedId = _normalizeActivityId(id);
       _activeActivityId = normalizedId;
+      final ticketId = activityData['ticketId']?.toString();
+      if (ticketId != null) await _rememberActivity(normalizedId, ticketId);
       return normalizedId;
     } catch (error) {
       throw LiveActivityException(
@@ -289,6 +321,8 @@ class LiveActivityService {
           'activityId': id,
           'data': activityData,
         });
+        final ticketId = activityData['ticketId']?.toString();
+        if (ticketId != null) await _rememberActivity(id, ticketId);
         return id;
       }
       return await _startNativeActivity(activityData);
@@ -296,6 +330,51 @@ class LiveActivityService {
       throw LiveActivityException(
         '${AppStrings.liveActivitySetupError} (${_nativeErrorDetail(error)})',
       );
+    }
+  }
+
+  double _tripProgress(TicketModel ticket) {
+    final total = ticket.arrivalTime.difference(ticket.departureTime);
+    if (total.inSeconds <= 0) return 0;
+    return DateTime.now()
+            .difference(ticket.departureTime)
+            .inSeconds
+            .toDouble()
+            .clamp(0, total.inSeconds)
+            .toDouble() /
+        total.inSeconds;
+  }
+
+  Future<void> _rememberActivity(String activityId, String ticketId) async {
+    _activeActivityId = activityId;
+    _activeTicketId = ticketId;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storedActivityIdKey, activityId);
+    await prefs.setString(_storedTicketIdKey, ticketId);
+  }
+
+  Future<void> _forgetActivity() async {
+    _activeActivityId = null;
+    _activeTicketId = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_storedActivityIdKey);
+    await prefs.remove(_storedTicketIdKey);
+  }
+
+  Future<bool> isAutomaticActivitySuppressed(String ticketId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_autoSuppressedTicketIdKey) == ticketId;
+  }
+
+  Future<void> suppressAutomaticActivity(String ticketId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_autoSuppressedTicketIdKey, ticketId);
+  }
+
+  Future<void> allowAutomaticActivity(String ticketId) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString(_autoSuppressedTicketIdKey) == ticketId) {
+      await prefs.remove(_autoSuppressedTicketIdKey);
     }
   }
 }

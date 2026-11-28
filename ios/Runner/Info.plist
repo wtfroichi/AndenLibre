@@ -34,7 +34,7 @@
 	<key>CFBundleName</key>
 	<string>AndénLibre</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Usamos a túa localización só cando escolles buscar a estación de tren máis próxima.</string>
+	<string>Usamos a túa localización durante a viaxe con seguimento activo para pechar a actividade ao chegar á estación de destino. As comprobacións fanse cada 15 minutos.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

@@ -3,6 +3,12 @@ import SwiftUI
 import WidgetKit
 
 private enum ActivityData {
+    static func ticketURL(context: ActivityViewContext<TrainActivityAttributes>) -> URL? {
+        let ticketId = string(TrainLiveActivityPayloadKey.ticketId, context: context)
+        guard ticketId != "—", !ticketId.isEmpty else { return nil }
+        return URL(string: "andenlibre://ticket/\(ticketId)")
+    }
+
     static func string(_ key: String, context: ActivityViewContext<TrainActivityAttributes>) -> String {
         UserDefaults(suiteName: context.state.appGroupId)?
             .string(forKey: context.attributes.prefixedKey(key)) ?? "—"
@@ -88,6 +94,7 @@ struct TrainLiveActivityWidget: Widget {
                 .foregroundStyle(accent)
             }
             .keylineTint(accent)
+            .widgetURL(ActivityData.ticketURL(context: context))
         }
     }
 
@@ -165,6 +172,7 @@ struct TrainLiveActivityWidget: Widget {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
+        .widgetURL(ActivityData.ticketURL(context: context))
         .background {
             if #available(iOS 26.0, *) {
                 RoundedRectangle(cornerRadius: 20)

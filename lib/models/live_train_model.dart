@@ -12,21 +12,17 @@ enum TrainCategory {
 
 extension TrainCategoryStyle on TrainCategory {
   Color get color => switch (this) {
-        TrainCategory.ave => const Color(0xFF8E1B6B),
-        TrainCategory.avlo => const Color(0xFF00A8E8),
-        TrainCategory.avant => const Color(0xFFF26419),
-        TrainCategory.alviaEuromed => const Color(0xFF1D63DC),
-        TrainCategory.intercityMedia => const Color(0xFF4F46E5),
-        TrainCategory.rexional => const Color(0xFFD97706),
-        TrainCategory.cercanias => const Color(0xFF10B981),
+        TrainCategory.ave => const Color(0xFF0B132B),
+        TrainCategory.avlo => const Color(0xFF00B4D8),
+        TrainCategory.avant => const Color(0xFF0B132B),
+        TrainCategory.alviaEuromed => const Color(0xFF680A51),
+        TrainCategory.intercityMedia => const Color(0xFF680A51),
+        TrainCategory.rexional => const Color(0xFF680A51),
+        TrainCategory.cercanias => const Color(0xFFEF3340),
       };
 
   Color get foreground => switch (this) {
-        TrainCategory.avlo ||
-        TrainCategory.avant ||
-        TrainCategory.rexional ||
-        TrainCategory.cercanias =>
-          const Color(0xFF111827),
+        TrainCategory.avlo => const Color(0xFF111827),
         _ => Colors.white,
       };
 }
@@ -67,11 +63,11 @@ TrainCategory? classifyTrain({
     return TrainCategory.cercanias;
   }
   if (normalized.contains('AVLO')) return TrainCategory.avlo;
-  if (RegExp(r'\bAVE\b').hasMatch(normalized)) return TrainCategory.ave;
-  if (normalized.contains('AVANT')) return TrainCategory.avant;
   if (normalized.contains('ALVIA') || normalized.contains('EUROMED')) {
     return TrainCategory.alviaEuromed;
   }
+  if (RegExp(r'\bAVE\b').hasMatch(normalized)) return TrainCategory.ave;
+  if (normalized.contains('AVANT')) return TrainCategory.avant;
   if (normalized.contains('INTERCITY') ||
       RegExp(r'\bIC\b').hasMatch(normalized) ||
       RegExp(r'\bMD\b').hasMatch(normalized) ||
