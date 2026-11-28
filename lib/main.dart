@@ -217,7 +217,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               constraints.maxWidth >= 700;
           final isMacOSLayout =
               !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
-          final isNativeSidebar = isIPadLayout || isMacOSLayout;
+          final isDesktopNavigation = isWideWeb || isMacOSLayout;
           final ticketsScreen = TicketsScreen(
             key: _ticketsScreenKey,
             ticketRepository: widget.ticketRepository,
@@ -264,7 +264,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                       ],
               ),
             ),
-            child: isWideWeb
+            child: isDesktopNavigation
                 ? Column(
                     children: [
                       Align(
@@ -336,7 +336,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                       ),
                     ],
                   )
-                : isNativeSidebar
+                : isIPadLayout
                     ? Row(
                         children: [
                           Padding(
