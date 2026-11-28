@@ -65,6 +65,7 @@ cleanup_release_dir() {
 trap cleanup_release_dir EXIT
 
 WEB_ZIP="$RELEASE_DIR/AndenLibre-${VERSION}-Web.zip"
+ANDROID_APK="$RELEASE_DIR/AndenLibre-${VERSION}-Android.apk"
 IOS_IPA="$RELEASE_DIR/AndenLibre-${VERSION}-iOS-iPadOS.ipa"
 MAC_ZIP="$RELEASE_DIR/AndenLibre-${VERSION}-macOS.zip"
 
@@ -74,6 +75,7 @@ flutter build web --release --dart-define-from-file=.env.json
 
 print "Compilando Android…"
 flutter build apk --release --dart-define-from-file=.env.json
+cp build/app/outputs/flutter-apk/app-release.apk "$ANDROID_APK"
 
 print "Compilando iOS/iPadOS…"
 flutter build ios --release --dart-define-from-file=.env.json --no-codesign
@@ -112,10 +114,10 @@ $NOTES
 
 Paquetes dispoñibles para Android, iOS/iPadOS, macOS e web. A aplicación iOS/iPadOS publícase sen asinar."
 gh release create "$VERSION" \
-  "build/app/outputs/flutter-apk/app-release.apk#AndenLibre-${VERSION}-Android.apk" \
-  "$IOS_IPA#AndenLibre-${VERSION}-iOS-iPadOS.ipa" \
-  "$MAC_ZIP#AndenLibre-${VERSION}-macOS.zip" \
-  "$WEB_ZIP#AndenLibre-${VERSION}-Web.zip" \
+  "$ANDROID_APK" \
+  "$IOS_IPA" \
+  "$MAC_ZIP" \
+  "$WEB_ZIP" \
   --title "AndénLibre $VERSION" \
   --notes "$RELEASE_NOTES"
 
