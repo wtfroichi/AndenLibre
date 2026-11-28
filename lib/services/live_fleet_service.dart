@@ -128,6 +128,7 @@ class LiveFleetService {
             line: line,
             operatorName: 'RENFE',
             category: classifyTrain(
+              trainNumber: number,
               serviceBrand: serviceBrand,
               trainType: trainType,
               product: product,

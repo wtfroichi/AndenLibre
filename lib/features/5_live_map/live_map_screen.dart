@@ -98,12 +98,9 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
       train.category?.color ?? const Color(0xFF64748B);
 
   String _labelFor(TrainCategory category) => switch (category) {
-        TrainCategory.ave => AppStrings.mapFilterAve,
-        TrainCategory.avlo => AppStrings.mapFilterAvlo,
-        TrainCategory.avant => AppStrings.mapFilterAvant,
-        TrainCategory.alviaEuromed => AppStrings.mapFilterAlviaEuromed,
-        TrainCategory.intercityMedia => AppStrings.mapFilterIntercityMedia,
-        TrainCategory.rexional => AppStrings.mapFilterRexional,
+        TrainCategory.highSpeed => AppStrings.mapFilterHighSpeed,
+        TrainCategory.intercityRegional =>
+          AppStrings.mapFilterIntercityRegional,
         TrainCategory.cercanias => AppStrings.mapFilterCercanias,
       };
 
@@ -349,7 +346,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                         ? 14
                         : _zoom < 8.5
                             ? 26
-                            : 148,
+                            : 180,
                     height: _zoom < 6.5 ? 14 : 38,
                     child: _trainMarker(train),
                   ),
@@ -652,7 +649,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
       onTap: () => _showTrain(train),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
-        width: compact ? compactSize : 126,
+        width: compact ? compactSize : 162,
         height: compact ? compactSize : 34,
         padding: compact
             ? EdgeInsets.zero
@@ -710,12 +707,8 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   }
 
   String _shortCategory(TrainCategory category) => switch (category) {
-        TrainCategory.ave => 'AVE',
-        TrainCategory.avlo => 'AVLO',
-        TrainCategory.avant => 'AVANT',
-        TrainCategory.alviaEuromed => 'ALVIA',
-        TrainCategory.intercityMedia => 'IC/MD',
-        TrainCategory.rexional => 'REG.',
-        TrainCategory.cercanias => 'CERC.',
+        TrainCategory.highSpeed => AppStrings.mapShortHighSpeed,
+        TrainCategory.intercityRegional => AppStrings.mapShortIntercityRegional,
+        TrainCategory.cercanias => AppStrings.mapShortCercanias,
       };
 }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/glass_container.dart';
 import 'core/widgets/liquid_glass_container.dart';
 import 'features/1_import/import_screen.dart';
 import 'features/2_tickets/tickets_screen.dart';
@@ -248,44 +249,61 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               ),
             ),
             child: isWideWeb
-                ? Row(
+                ? Column(
                     children: [
-                      Padding(
-                        padding: EdgeInsets.only(
-                          top: MediaQuery.of(context).padding.top + 56,
-                        ),
-                        child: NavigationRail(
-                          selectedIndex: _currentIndex,
-                          onDestinationSelected: (index) =>
-                              setState(() => _currentIndex = index),
-                          labelType: NavigationRailLabelType.all,
-                          destinations: const [
-                            NavigationRailDestination(
-                              icon: Icon(Icons.home_outlined),
-                              selectedIcon: Icon(Icons.home),
-                              label: Text(AppStrings.navHome),
+                      Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1440),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24,
+                              MediaQuery.of(context).padding.top + 56,
+                              24,
+                              12,
                             ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.confirmation_number_outlined),
-                              selectedIcon: Icon(Icons.confirmation_number),
-                              label: Text(AppStrings.navTickets),
+                            child: GlassContainer(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 6,
+                              ),
+                              borderRadius: 24,
+                              child: Row(
+                                children: [
+                                  _buildNavItem(
+                                    0,
+                                    CupertinoIcons.house_fill,
+                                    AppStrings.navHome,
+                                    isDark,
+                                  ),
+                                  _buildNavItem(
+                                    1,
+                                    CupertinoIcons.ticket_fill,
+                                    AppStrings.navTickets,
+                                    isDark,
+                                  ),
+                                  _buildNavItem(
+                                    2,
+                                    CupertinoIcons.train_style_one,
+                                    AppStrings.navStations,
+                                    isDark,
+                                  ),
+                                  _buildNavItem(
+                                    3,
+                                    CupertinoIcons.map_fill,
+                                    AppStrings.navMap,
+                                    isDark,
+                                  ),
+                                  _buildNavItem(
+                                    4,
+                                    CupertinoIcons.gear_alt_fill,
+                                    AppStrings.navSettings,
+                                    isDark,
+                                  ),
+                                ],
+                              ),
                             ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.train_outlined),
-                              selectedIcon: Icon(Icons.train),
-                              label: Text(AppStrings.navStations),
-                            ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.map_outlined),
-                              selectedIcon: Icon(Icons.map_rounded),
-                              label: Text(AppStrings.navMap),
-                            ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.settings_outlined),
-                              selectedIcon: Icon(Icons.settings),
-                              label: Text(AppStrings.navSettings),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                       Expanded(
@@ -294,9 +312,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1440),
                             child: Padding(
-                              padding: EdgeInsets.only(
-                                top: MediaQuery.of(context).padding.top + 56,
-                              ),
+                              padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
                               child: tabs,
                             ),
                           ),

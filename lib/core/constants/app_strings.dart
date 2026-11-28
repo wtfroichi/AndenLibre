@@ -204,13 +204,12 @@ abstract final class AppStrings {
   // Tab 4: Live train map
   static const String mapTitle = 'Mapa';
   static const String mapFilterAll = 'Todos';
-  static const String mapFilterAve = 'AVE';
-  static const String mapFilterAvlo = 'Avlo';
-  static const String mapFilterAvant = 'Avant';
-  static const String mapFilterAlviaEuromed = 'Alvia / Euromed';
-  static const String mapFilterIntercityMedia = 'Intercity / MD';
-  static const String mapFilterRexional = 'Rexional';
+  static const String mapFilterHighSpeed = 'AVE / AVANT / AVLO';
+  static const String mapFilterIntercityRegional = 'Intercity / Rexional';
   static const String mapFilterCercanias = 'Cercanías';
+  static const String mapShortHighSpeed = 'AV / AVANT / AVLO';
+  static const String mapShortIntercityRegional = 'IC / REG.';
+  static const String mapShortCercanias = 'CERC.';
   static const String mapNorthLocked = 'Norte fixo';
   static const String mapOrientNorth = 'Orientar ao norte';
   static const String mapCenterLocation = 'Centrar na miña localización';
