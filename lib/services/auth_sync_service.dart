@@ -20,6 +20,7 @@ class AuthSyncException implements Exception {
 
 class AuthSyncService extends ChangeNotifier {
   static const _outboxKey = 'adif_connect_ticket_sync_outbox_v1';
+  static const _ticketOwnersKey = 'andenlibre_ticket_sync_owners_v1';
 
   final SupabaseClient _client;
   final LocalTicketRepository _localRepository;
@@ -27,7 +28,9 @@ class AuthSyncService extends ChangeNotifier {
   Future<void>? _syncTask;
   Future<void> _outboxWrite = Future<void>.value();
   List<Map<String, dynamic>> _outbox = [];
+  final Map<String, String> _ticketOwners = {};
   bool _initialized = false;
+  bool _canMergeUnownedLocalTickets = true;
   bool _isSyncing = false;
   bool _hasSynced = false;
   String? _syncError;
@@ -62,14 +65,41 @@ class AuthSyncService extends ChangeNotifier {
     } catch (_) {
       _outbox = [];
     }
-    _authSubscription = _client.auth.onAuthStateChange.listen((state) {
-      notifyListeners();
-      if (state.session != null &&
-          (state.event == AuthChangeEvent.signedIn ||
-              state.event == AuthChangeEvent.initialSession)) {
-        unawaited(_syncAfterAuthentication());
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final storedOwners = preferences.getString(_ticketOwnersKey);
+      if (storedOwners != null) {
+        final decodedOwners = jsonDecode(storedOwners);
+        if (decodedOwners is Map<String, dynamic>) {
+          for (final entry in decodedOwners.entries) {
+            if (entry.value is String) {
+              _ticketOwners[entry.key] = entry.value as String;
+            }
+          }
+        }
       }
-    });
+    } catch (_) {
+      _canMergeUnownedLocalTickets = false;
+    }
+    try {
+      _authSubscription = _client.auth.onAuthStateChange.listen(
+        (state) {
+          notifyListeners();
+          if (state.session != null &&
+              (state.event == AuthChangeEvent.signedIn ||
+                  state.event == AuthChangeEvent.initialSession)) {
+            unawaited(_syncAfterAuthentication());
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          _syncError = _authErrorMessage(error);
+          notifyListeners();
+        },
+      );
+    } catch (error) {
+      // Keep local tickets usable if the auth event stream cannot initialize.
+      _syncError = _authErrorMessage(error);
+    }
     _initialized = true;
     if (isSignedIn) unawaited(_syncAfterAuthentication());
     notifyListeners();
@@ -174,6 +204,8 @@ class AuthSyncService extends ChangeNotifier {
       await syncNow();
     } on AuthSyncException {
       // The account screen exposes the localized sync state for a manual retry.
+    } catch (_) {
+      // A cloud failure must not take down the local ticket interface.
     }
   }
 
@@ -189,13 +221,23 @@ class AuthSyncService extends ChangeNotifier {
     try {
       await _flushOutbox(userId: user.id, throwOnError: true);
       final localTickets = _localRepository.currentTickets;
-      if (localTickets.isNotEmpty) {
+      final accountTickets = localTickets
+          .where((ticket) =>
+              (_ticketOwners[ticket.id] == null &&
+                  _canMergeUnownedLocalTickets) ||
+              _ticketOwners[ticket.id] == user.id)
+          .toList(growable: false);
+      if (accountTickets.isNotEmpty) {
         await _client.from('user_tickets').upsert(
-              localTickets
+              accountTickets
                   .map((ticket) => _remoteRecord(user.id, ticket))
                   .toList(),
               onConflict: 'user_id,local_ticket_id',
             );
+        for (final ticket in accountTickets) {
+          _ticketOwners[ticket.id] = user.id;
+        }
+        await _persistTicketOwners();
       }
 
       final remoteRows = await _client
@@ -209,11 +251,13 @@ class AuthSyncService extends ChangeNotifier {
           final ticket = TicketModel.fromJson(ticketJson);
           if (row['local_ticket_id'] == ticket.id) {
             await _localRepository.saveTicketFromSync(ticket);
+            _ticketOwners[ticket.id] = user.id;
           }
         } catch (_) {
           // Ignore malformed legacy records without interrupting other tickets.
         }
       }
+      await _persistTicketOwners();
       _hasSynced = true;
     } catch (error) {
       _syncError = _authErrorMessage(error);
@@ -238,6 +282,7 @@ class AuthSyncService extends ChangeNotifier {
               .delete()
               .eq('user_id', currentUserId)
               .eq('local_ticket_id', operation['localTicketId'] as String);
+          _ticketOwners.remove(operation['localTicketId'] as String);
         } else {
           final json = operation['ticket'];
           if (json is! Map<String, dynamic>) continue;
@@ -246,7 +291,9 @@ class AuthSyncService extends ChangeNotifier {
                 _remoteRecord(currentUserId, ticket),
                 onConflict: 'user_id,local_ticket_id',
               );
+          _ticketOwners[ticket.id] = currentUserId;
         }
+        await _persistTicketOwners();
         await _removeOutboxOperation(operation['operationId'] as String);
         _syncError = null;
         notifyListeners();
@@ -288,6 +335,11 @@ class AuthSyncService extends ChangeNotifier {
       await preferences.setString(_outboxKey, jsonEncode(_outbox));
     });
     await _outboxWrite;
+  }
+
+  Future<void> _persistTicketOwners() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_ticketOwnersKey, jsonEncode(_ticketOwners));
   }
 
   String _authErrorMessage(Object error) {

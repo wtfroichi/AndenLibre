@@ -16,7 +16,9 @@ abstract final class PdfTicketParserService {
 
   static Future<TicketModel> parse(Uint8List bytes) async {
     String? text;
-    if (kIsWeb || defaultTargetPlatform == TargetPlatform.android) {
+    if (kIsWeb ||
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
       final document = PdfDocument(inputBytes: bytes);
       try {
         text = PdfTextExtractor(document).extractText();

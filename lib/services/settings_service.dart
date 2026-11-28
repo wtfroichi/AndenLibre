@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/adif_stations.dart';
+import '../core/theme/app_theme.dart';
 import 'station_widget_cache.dart';
 
 class SettingsService extends ChangeNotifier {
   static const String _keyDefaultStation = 'settings_default_station';
   static const String _keyNearestStation = 'settings_nearest_station';
   static const String _keyLiveActivities = 'settings_live_activities_enabled';
+  static const String _keyAppTheme = 'settings_app_theme';
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
@@ -20,10 +22,12 @@ class SettingsService extends ChangeNotifier {
   String _defaultStationCode = '22100';
   bool _useNearestStation = false;
   bool _liveActivitiesEnabled = true;
+  String _appThemeId = AppTheme.defaultPaletteId;
 
   String get defaultStationCode => _defaultStationCode;
   bool get useNearestStation => _useNearestStation;
   bool get liveActivitiesEnabled => _liveActivitiesEnabled;
+  String get appThemeId => _appThemeId;
   bool get useLiveSupabase => true;
 
   Future<void> init() async {
@@ -34,6 +38,11 @@ class SettingsService extends ChangeNotifier {
           AdifStations.byCode(savedStation)?.adifCode ?? '22100';
       _useNearestStation = prefs.getBool(_keyNearestStation) ?? false;
       _liveActivitiesEnabled = prefs.getBool(_keyLiveActivities) ?? true;
+      final savedTheme = prefs.getString(_keyAppTheme);
+      if (savedTheme != null &&
+          AppTheme.palettes.any((palette) => palette.id == savedTheme)) {
+        _appThemeId = savedTheme;
+      }
       final station = AdifStations.byCode(_defaultStationCode);
       if (station != null) {
         await StationWidgetCache.updateDefaultStation(station);
@@ -46,6 +55,7 @@ class SettingsService extends ChangeNotifier {
     String? defaultStationCode,
     bool? useNearestStation,
     bool? liveActivitiesEnabled,
+    String? appThemeId,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -64,6 +74,11 @@ class SettingsService extends ChangeNotifier {
     if (liveActivitiesEnabled != null) {
       _liveActivitiesEnabled = liveActivitiesEnabled;
       await prefs.setBool(_keyLiveActivities, _liveActivitiesEnabled);
+    }
+    if (appThemeId != null &&
+        AppTheme.palettes.any((palette) => palette.id == appThemeId)) {
+      _appThemeId = appThemeId;
+      await prefs.setString(_keyAppTheme, _appThemeId);
     }
 
     notifyListeners();

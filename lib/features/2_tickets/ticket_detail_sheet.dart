@@ -483,8 +483,10 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
             ),
             const SizedBox(height: 16),
 
-            if (!kIsWeb) ...[
-              // Live Activity button — native platforms only.
+            if (!kIsWeb &&
+                (defaultTargetPlatform == TargetPlatform.iOS ||
+                    defaultTargetPlatform == TargetPlatform.android)) ...[
+              // Live Activity controls exist on iOS and Android only.
               GlassContainer(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 borderRadius: 24,

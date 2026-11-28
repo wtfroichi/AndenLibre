@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,7 +32,7 @@ class TicketActivityAutomationService with WidgetsBindingObserver {
   });
 
   void start() {
-    if (kIsWeb || _timer != null) return;
+    if (!LiveActivityService.supportsLiveActivities || _timer != null) return;
     WidgetsBinding.instance.addObserver(this);
     ticketRepository.ticketsListenable.addListener(_onTicketsChanged);
     settingsService.addListener(_onSettingsChanged);
@@ -61,7 +60,11 @@ class TicketActivityAutomationService with WidgetsBindingObserver {
   void _onSettingsChanged() => unawaited(_evaluate());
 
   Future<void> _evaluate() async {
-    if (_isDisposed || _isChecking || kIsWeb) return;
+    if (_isDisposed ||
+        _isChecking ||
+        !LiveActivityService.supportsLiveActivities) {
+      return;
+    }
     _isChecking = true;
     try {
       final activityService = LiveActivityService.instance;

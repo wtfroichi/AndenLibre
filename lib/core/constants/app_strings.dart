@@ -34,11 +34,21 @@ abstract final class AppStrings {
   static const String homeLiveDepartures = 'Saídas en tempo real';
   static const String homeTravelTipsTitle = 'Formatos admitidos';
   static const String homePkpassTip =
-      'Importa billetes directamente desde Apple Wallet (.pkpass).';
+      'Importa ficheiros Passbook/Apple Wallet (.pkpass).';
   static const String homePdfTip =
       'Escolle un documento PDF de Renfe, Iryo ou Ouigo.';
   static const String homeShareTip =
-      'Tamén podes compartir un billete coa folla de compartir de iOS.';
+      'Tamén podes compartir o ficheiro desde a folla de compartir do dispositivo.';
+  static const String homePkpassHelp = 'Como obter un ficheiro .pkpass';
+  static const String homePkpassHelpTitle = 'Descargar un billete de Renfe';
+  static const String homePkpassHelpStepOne =
+      'Na web oficial de Renfe, inicia sesión e accede á sección das túas viaxes.';
+  static const String homePkpassHelpStepTwo =
+      'Escolle a viaxe e, se está dispoñible, descarga o ficheiro Passbook/Wallet desde o detalle do billete.';
+  static const String homePkpassHelpStepThree =
+      'En Android, garda o ficheiro .pkpass en Descargas e impórtao desde aquí ou compárteo desde a aplicación Ficheiros.';
+  static const String homePkpassHelpFallback =
+      'Se non aparece a opción Passbook/Wallet, descarga o PDF e impórtao como PDF.';
   static const String homeStationLoading = 'Consultando circulacións…';
   static const String homeStationLoadError = 'Non se puideron cargar as saídas';
   static const String homeStationNoDepartures =
@@ -66,6 +76,7 @@ abstract final class AppStrings {
   static const String datePickerChooseDate = 'Escoller data';
   static const String datePickerChooseTime = 'Escoller hora';
   static const String actionConfirm = 'Confirmar';
+  static const String actionClose = 'Pechar';
   static const String importManualPassenger = 'Nome do pasaxeiro';
   static const String importManualSubmit = 'Gardar billete';
   static const String importManualCancel = 'Cancelar';
@@ -204,6 +215,9 @@ abstract final class AppStrings {
   // Tab 4: Live train map
   static const String mapTitle = 'Mapa';
   static const String mapFilterAll = 'Todos';
+  static const String mapStationSearchHint = 'Buscar estación';
+  static String mapVisibleCount(int visible, int total) =>
+      '$visible de $total trens visibles';
   static const String mapFilterHighSpeed = 'AVE / AVANT / AVLO';
   static const String mapFilterIntercityRegional = 'Intercity / Rexional';
   static const String mapFilterCercanias = 'Cercanías';
@@ -241,6 +255,16 @@ abstract final class AppStrings {
 
   // Tab 5: Settings
   static const String settingsTitle = 'Configuración';
+  static const String settingsThemeTitle = 'Tema da aplicación';
+  static const String settingsThemeDescription =
+      'Escolle unha cor de interface. As cores de RENFE e ADIF mantéñense.';
+  static const String themeAdif = 'ADIF';
+  static const String themeOcean = 'Azul atlántico';
+  static const String themeAmethyst = 'Amatista';
+  static const String themeCoral = 'Coral';
+  static const String themeAmber = 'Ámbar';
+  static const String themeForest = 'Bosque';
+  static const String themeSelected = 'Tema seleccionado';
   static const String settingsLiveActivities = 'Actividades en directo';
   static const String settingsLiveActivitiesDesc =
       'Amosa o progreso e a vía na pantalla de bloqueo e na Illa Dinámica';

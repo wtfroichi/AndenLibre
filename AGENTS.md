@@ -2,7 +2,7 @@
 
 ## 1. Project Identity & Core Goal
 - **App Name:** AndénLibre
-- **Target Platforms:** iOS, Android, and Web, with iOS 26/27 *Liquid Glass / Crystal* aesthetics and Dynamic Island / Lock Screen Live Activities.
+- **Target Platforms:** iPhone, iPad, Android, macOS, and Web, with iOS 26/27 *Liquid Glass / Crystal* aesthetics and Dynamic Island / Lock Screen Live Activities where supported.
 - **Language & Localization Strategy:**
   - **Code, comments, git commits, variable names:** Strictly **English** (saves tokens and follows standards).
   - **Active UI Language:** **Standard Galician (Galego normativo RAG/ILG) ONLY for now.**
@@ -42,7 +42,7 @@ lib/
 │   │   ├── app_theme.dart         # iOS Liquid Glass / Crystal materials & blur
 │   │   └── operator_themes.dart   # Dynamic palettes (Renfe, ADIF, Iryo, Ouigo)
 │   └── router/
-│       └── app_router.dart        # 4-tab Cupertino/Glass bottom navigation
+│       └── app_router.dart        # 5-tab adaptable navigation
 ├── models/
 │   ├── ticket_model.dart          # Unified model parsed from .pkpass or manual entry
 │   └── station_board_model.dart   # ADIF departure/arrival board item

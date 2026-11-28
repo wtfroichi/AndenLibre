@@ -29,7 +29,7 @@ class SharingService with WidgetsBindingObserver {
   });
 
   void init() {
-    if (kIsWeb) return;
+    if (kIsWeb || defaultTargetPlatform == TargetPlatform.macOS) return;
     WidgetsBinding.instance.addObserver(this);
     _channel.setMethodCallHandler((call) async {
       switch (call.method) {

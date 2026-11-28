@@ -1,5 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../constants/app_strings.dart';
+
+@immutable
+class AppThemePalette {
+  final String id;
+  final String label;
+  final Color seedColor;
+
+  const AppThemePalette({
+    required this.id,
+    required this.label,
+    required this.seedColor,
+  });
+}
 
 /// Shared adaptive colors and typography for the app's content surfaces.
 abstract final class AppTheme {
@@ -81,6 +95,45 @@ abstract final class AppTheme {
   static const Color textSecondary = darkTextSecondary;
   static const Color textMuted = darkTextMuted;
 
+  static const String defaultPaletteId = 'adif';
+  static const List<AppThemePalette> palettes = [
+    AppThemePalette(
+      id: 'adif',
+      label: AppStrings.themeAdif,
+      seedColor: adifTeal,
+    ),
+    AppThemePalette(
+      id: 'ocean',
+      label: AppStrings.themeOcean,
+      seedColor: Color(0xFF1660A6),
+    ),
+    AppThemePalette(
+      id: 'amethyst',
+      label: AppStrings.themeAmethyst,
+      seedColor: Color(0xFF7B3F98),
+    ),
+    AppThemePalette(
+      id: 'coral',
+      label: AppStrings.themeCoral,
+      seedColor: Color(0xFFD5484F),
+    ),
+    AppThemePalette(
+      id: 'amber',
+      label: AppStrings.themeAmber,
+      seedColor: Color(0xFFA46500),
+    ),
+    AppThemePalette(
+      id: 'forest',
+      label: AppStrings.themeForest,
+      seedColor: Color(0xFF2F7D54),
+    ),
+  ];
+
+  static AppThemePalette paletteFor(String id) => palettes.firstWhere(
+        (palette) => palette.id == id,
+        orElse: () => palettes.first,
+      );
+
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
@@ -102,19 +155,23 @@ abstract final class AppTheme {
   static Color getTextMuted(BuildContext context) =>
       isDark(context) ? darkTextMuted : lightTextMuted;
 
-  // Light Theme
-  static ThemeData get lightTheme {
+  static ThemeData lightThemeFor(Color seedColor) {
+    final generated = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: Brightness.light,
+    );
+    final colors = generated.copyWith(
+      surface: lightSurface,
+      onSurface: lightTextPrimary,
+      onSurfaceVariant: lightTextSecondary,
+      primary: seedColor,
+    );
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       scaffoldBackgroundColor: lightBackground,
-      colorScheme: const ColorScheme.light(
-        surface: lightSurface,
-        onSurface: lightTextPrimary,
-        onSurfaceVariant: lightTextSecondary,
-        primary: adifPrimary,
-        secondary: adifTeal,
-      ),
+      colorScheme: colors,
+      primaryColor: seedColor,
       inputDecorationTheme: InputDecorationTheme(
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -122,8 +179,13 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: adifTeal, width: 1.5),
+          borderSide: BorderSide(color: seedColor, width: 1.5),
         ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        constraints: BoxConstraints(maxWidth: 760),
       ),
       fontFamily: '.SF Pro Text',
       appBarTheme: const AppBarTheme(
@@ -143,19 +205,23 @@ abstract final class AppTheme {
     );
   }
 
-  // Dark Theme
-  static ThemeData get darkTheme {
+  static ThemeData darkThemeFor(Color seedColor) {
+    final generated = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: Brightness.dark,
+    );
+    final colors = generated.copyWith(
+      surface: darkSurface,
+      onSurface: darkTextPrimary,
+      onSurfaceVariant: darkTextSecondary,
+      primary: seedColor,
+    );
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: darkBackground,
-      colorScheme: const ColorScheme.dark(
-        surface: darkSurface,
-        onSurface: darkTextPrimary,
-        onSurfaceVariant: darkTextSecondary,
-        primary: adifPrimary,
-        secondary: adifTeal,
-      ),
+      colorScheme: colors,
+      primaryColor: seedColor,
       inputDecorationTheme: InputDecorationTheme(
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -163,8 +229,13 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: adifMint, width: 1.5),
+          borderSide: BorderSide(color: seedColor, width: 1.5),
         ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        constraints: BoxConstraints(maxWidth: 760),
       ),
       fontFamily: '.SF Pro Text',
       appBarTheme: const AppBarTheme(
@@ -183,4 +254,7 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  static ThemeData get lightTheme => lightThemeFor(palettes.first.seedColor);
+  static ThemeData get darkTheme => darkThemeFor(palettes.first.seedColor);
 }

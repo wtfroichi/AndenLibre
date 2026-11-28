@@ -7,7 +7,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/constants/adif_stations.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/constants/station_coordinates.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/glass_container.dart';
 import '../../models/live_train_model.dart';
@@ -159,6 +161,45 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   }
 
   void _showSpainOverview() => _mapController.move(_initialCenter, 5.2);
+
+  void _centerOnStation(StationInfo station) {
+    final coordinates = stationCoordinatesByCode[station.adifCode];
+    if (coordinates == null) return;
+    _mapController.move(
+      LatLng(coordinates.latitude, coordinates.longitude),
+      12.5,
+    );
+  }
+
+  Widget _stationSearch() => Autocomplete<StationInfo>(
+        displayStringForOption: (station) => station.name,
+        optionsBuilder: (value) {
+          final query = value.text.trim().toLowerCase();
+          if (query.length < 2) return const Iterable<StationInfo>.empty();
+          return AdifStations.all.where((station) {
+            if (!stationCoordinatesByCode.containsKey(station.adifCode)) {
+              return false;
+            }
+            return station.name.toLowerCase().contains(query) ||
+                station.province.toLowerCase().contains(query);
+          }).take(8);
+        },
+        onSelected: _centerOnStation,
+        fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
+          return TextField(
+            controller: controller,
+            focusNode: focusNode,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => onSubmitted(),
+            decoration: const InputDecoration(
+              hintText: AppStrings.mapStationSearchHint,
+              border: InputBorder.none,
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(vertical: 11),
+            ),
+          );
+        },
+      );
 
   void _showTrain(LiveTrain train) {
     final color = _colorFor(train);
@@ -358,25 +399,62 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
           top: 8,
           left: 12,
           right: 12,
-          child: GlassContainer(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            borderRadius: 22,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _allFilterChip(),
-                  for (final category in TrainCategory.values) ...[
-                    const SizedBox(width: 6),
-                    _filterChip(category),
+          child: Column(
+            children: [
+              GlassContainer(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                borderRadius: 22,
+                child: Row(
+                  children: [
+                    Icon(Icons.search_rounded,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 10),
+                    Expanded(child: _stationSearch()),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        AppStrings.mapVisibleCount(
+                          _visibleTrains.length,
+                          _trains.length,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style:
+                            Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                      ),
+                    ),
                   ],
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+              GlassContainer(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                borderRadius: 22,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _allFilterChip(),
+                      for (final category in TrainCategory.values) ...[
+                        const SizedBox(width: 6),
+                        _filterChip(category),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         Positioned(
-          top: 66,
+          top: 126,
           right: 12,
           child: Column(
             children: [

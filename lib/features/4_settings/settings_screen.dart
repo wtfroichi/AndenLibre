@@ -150,10 +150,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _buildThemeChooser(context),
+          const SizedBox(height: 16),
           _buildAccountCard(context),
           const SizedBox(height: 16),
-          if (!kIsWeb) ...[
-            // Section: Live Activities is available on native platforms.
+          if (!kIsWeb &&
+              (defaultTargetPlatform == TargetPlatform.iOS ||
+                  defaultTargetPlatform == TargetPlatform.android)) ...[
+            // Live Activities are available on iOS and Android.
             GlassContainer(
               padding: const EdgeInsets.all(18),
               borderRadius: 24,
@@ -325,7 +329,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${AppStrings.settingsVersion} 1.0.1 (Build 1)',
+                      '${AppStrings.settingsVersion} 1.0.3 (Build 1)',
                       style: TextStyle(fontSize: 12, color: onSurfaceVariant),
                     ),
                     Text(
@@ -343,6 +347,102 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 140),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildThemeChooser(BuildContext context) {
+    final theme = Theme.of(context);
+    final selectedId = widget.settingsService.appThemeId;
+    return GlassContainer(
+      padding: const EdgeInsets.all(18),
+      borderRadius: 24,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppStrings.settingsThemeTitle,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            AppStrings.settingsThemeDescription,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final palette in AppTheme.palettes)
+                Semantics(
+                  button: true,
+                  selected: palette.id == selectedId,
+                  label: palette.label,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => widget.settingsService.updateSettings(
+                      appThemeId: palette.id,
+                    ),
+                    child: SizedBox(
+                      width: 88,
+                      child: Column(
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: palette.seedColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: palette.id == selectedId
+                                    ? theme.colorScheme.onSurface
+                                    : Colors.transparent,
+                                width: 3,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: palette.seedColor.withValues(
+                                    alpha: 0.24,
+                                  ),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              palette.id == selectedId
+                                  ? Icons.check_rounded
+                                  : Icons.circle,
+                              size: palette.id == selectedId ? 22 : 7,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            palette.label,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: palette.id == selectedId
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

@@ -17,6 +17,11 @@ class LiveActivityService {
   static final LiveActivityService instance = LiveActivityService._();
   LiveActivityService._();
 
+  static bool get supportsLiveActivities =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   static const String _appGroupId = 'group.es.andenlibre.app';
   final LiveActivities _liveActivities = LiveActivities();
   static const MethodChannel _androidChannel =
@@ -97,7 +102,7 @@ class LiveActivityService {
   }
 
   Future<void> _initialize() async {
-    if (kIsWeb) {
+    if (!supportsLiveActivities) {
       _isInitialized = true;
       return;
     }
@@ -132,7 +137,7 @@ class LiveActivityService {
 
   Future<String?> startOrUpdateActivity(TicketModel ticket) async {
     await init();
-    if (kIsWeb) return null;
+    if (!supportsLiveActivities) return null;
 
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       try {
@@ -258,7 +263,7 @@ class LiveActivityService {
   }
 
   Future<void> endActivity([String? activityId]) async {
-    if (kIsWeb) return;
+    if (!supportsLiveActivities) return;
     final id = activityId ?? _activeActivityId;
     if (id == null) return;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {

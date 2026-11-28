@@ -242,10 +242,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_lucide
-      sha256: a6d3b5a1c4c7d14886b0827d95e8db3072d824c16fda5768254fbca8e120c708
+      sha256: "1722698c6a416a37068dcc18fb48f654b129b5c2e1d1f0964227a9ac59f3824b"
       url: "https://pub.dev"
     source: hosted
-    version: "1.78.0"
+    version: "1.82.0"
   flutter_map:
     dependency: "direct main"
     description:

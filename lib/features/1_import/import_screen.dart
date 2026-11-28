@@ -1320,8 +1320,87 @@ class _ImportScreenState extends State<ImportScreen> {
             Icons.ios_share_rounded,
             AppStrings.homeShareTip,
           ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _showPkpassHelp,
+              icon: const Icon(Icons.help_outline_rounded, size: 18),
+              label: const Text(AppStrings.homePkpassHelp),
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  Future<void> _showPkpassHelp() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) {
+          final theme = Theme.of(sheetContext);
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: GlassContainer(
+                padding: const EdgeInsets.all(22),
+                borderRadius: 26,
+                backgroundColor: AppTheme.getSurfaceColor(sheetContext)
+                    .withValues(alpha: 0.97),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.homePkpassHelpTitle,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    for (final step in [
+                      AppStrings.homePkpassHelpStepOne,
+                      AppStrings.homePkpassHelpStepTwo,
+                      AppStrings.homePkpassHelpStepThree,
+                    ]) ...[
+                      _buildHelpStep(sheetContext, step),
+                      const SizedBox(height: 12),
+                    ],
+                    Text(
+                      AppStrings.homePkpassHelpFallback,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: const Text(AppStrings.actionClose),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+
+  Widget _buildHelpStep(BuildContext context, String text) {
+    final color = Theme.of(context).colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.check_circle_outline_rounded,
+            size: 19, color: color.primary),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
+      ],
     );
   }
 

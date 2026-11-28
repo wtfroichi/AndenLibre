@@ -26,8 +26,12 @@ final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb) {
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
@@ -83,19 +87,25 @@ class AndenLibreApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      scaffoldMessengerKey: rootScaffoldMessengerKey,
-      title: AppStrings.appName,
-      debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.system,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      home: MainNavigationShell(
-        ticketRepository: ticketRepository,
-        adifRepository: adifRepository,
-        settingsService: settingsService,
-        authSyncService: authSyncService,
-      ),
+    return AnimatedBuilder(
+      animation: settingsService,
+      builder: (context, _) {
+        final seed = AppTheme.paletteFor(settingsService.appThemeId).seedColor;
+        return MaterialApp(
+          scaffoldMessengerKey: rootScaffoldMessengerKey,
+          title: AppStrings.appName,
+          debugShowCheckedModeBanner: false,
+          themeMode: ThemeMode.system,
+          theme: AppTheme.lightThemeFor(seed),
+          darkTheme: AppTheme.darkThemeFor(seed),
+          home: MainNavigationShell(
+            ticketRepository: ticketRepository,
+            adifRepository: adifRepository,
+            settingsService: settingsService,
+            authSyncService: authSyncService,
+          ),
+        );
+      },
     );
   }
 }
@@ -202,6 +212,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         ),
         body: LayoutBuilder(builder: (context, constraints) {
           final isWideWeb = kIsWeb && constraints.maxWidth >= 900;
+          final isIPadLayout = !kIsWeb &&
+              defaultTargetPlatform == TargetPlatform.iOS &&
+              constraints.maxWidth >= 700;
+          final isMacOSLayout =
+              !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
+          final isNativeSidebar = isIPadLayout || isMacOSLayout;
           final ticketsScreen = TicketsScreen(
             key: _ticketsScreenKey,
             ticketRepository: widget.ticketRepository,
@@ -320,19 +336,94 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                       ),
                     ],
                   )
-                : Padding(
-                    padding: EdgeInsets.only(
-                      top: MediaQuery.of(context).padding.top +
-                          (!kIsWeb &&
-                                  defaultTargetPlatform == TargetPlatform.iOS
-                              ? 44
-                              : 56),
-                    ),
-                    child: tabs,
-                  ),
+                : isNativeSidebar
+                    ? Row(
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: MediaQuery.of(context).padding.top + 56,
+                            ),
+                            child: NavigationRail(
+                              selectedIndex: _currentIndex,
+                              onDestinationSelected: (index) =>
+                                  setState(() => _currentIndex = index),
+                              extended:
+                                  isMacOSLayout && constraints.maxWidth >= 1100,
+                              labelType:
+                                  isMacOSLayout && constraints.maxWidth >= 1100
+                                      ? NavigationRailLabelType.none
+                                      : NavigationRailLabelType.all,
+                              minExtendedWidth: 190,
+                              destinations: const [
+                                NavigationRailDestination(
+                                  icon: Icon(Icons.home_outlined),
+                                  selectedIcon: Icon(Icons.home),
+                                  label: Text(AppStrings.navHome),
+                                ),
+                                NavigationRailDestination(
+                                  icon:
+                                      Icon(Icons.confirmation_number_outlined),
+                                  selectedIcon: Icon(Icons.confirmation_number),
+                                  label: Text(AppStrings.navTickets),
+                                ),
+                                NavigationRailDestination(
+                                  icon: Icon(Icons.train_outlined),
+                                  selectedIcon: Icon(Icons.train),
+                                  label: Text(AppStrings.navStations),
+                                ),
+                                NavigationRailDestination(
+                                  icon: Icon(Icons.map_outlined),
+                                  selectedIcon: Icon(Icons.map_rounded),
+                                  label: Text(AppStrings.navMap),
+                                ),
+                                NavigationRailDestination(
+                                  icon: Icon(Icons.settings_outlined),
+                                  selectedIcon: Icon(Icons.settings),
+                                  label: Text(AppStrings.navSettings),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const VerticalDivider(width: 1),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 1500),
+                                child: Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    24,
+                                    MediaQuery.of(context).padding.top + 56,
+                                    24,
+                                    0,
+                                  ),
+                                  child: tabs,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Padding(
+                        padding: EdgeInsets.only(
+                          top: MediaQuery.of(context).padding.top +
+                              (!kIsWeb &&
+                                      defaultTargetPlatform ==
+                                          TargetPlatform.iOS
+                                  ? 44
+                                  : 56),
+                        ),
+                        child: tabs,
+                      ),
           );
         }),
-        bottomNavigationBar: kIsWeb && MediaQuery.sizeOf(context).width >= 900
+        bottomNavigationBar: (kIsWeb &&
+                    MediaQuery.sizeOf(context).width >= 900) ||
+                (!kIsWeb &&
+                    (defaultTargetPlatform == TargetPlatform.macOS ||
+                        (defaultTargetPlatform == TargetPlatform.iOS &&
+                            MediaQuery.sizeOf(context).width >= 700)))
             ? null
             : !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
                 ? SafeArea(
@@ -427,8 +518,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   Widget _buildNavItem(int index, IconData icon, String label, bool isDark) {
     final selected = _currentIndex == index;
-    final activeColor =
-        isDark ? AppTheme.adifPlatformDarkText : AppTheme.adifPrimary;
+    final activeColor = Theme.of(context).colorScheme.primary;
     final inactiveColor =
         isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569);
 
@@ -448,7 +538,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             padding: const EdgeInsets.symmetric(vertical: 5),
             decoration: BoxDecoration(
               color: selected
-                  ? (isDark ? const Color(0xFF183B2E) : const Color(0xFFD9EFE6))
+                  ? activeColor.withValues(alpha: isDark ? 0.24 : 0.12)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(21),
             ),
