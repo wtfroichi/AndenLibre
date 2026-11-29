@@ -3,7 +3,6 @@
   "subtitle": "Billeteira e información ferroviaria en galego.",
   "description": "Fonte oficial de AndénLibre para AltStore Classic.",
   "website": "https://andenlibre.rprieto.com",
-
   "iconURL": "https://raw.githubusercontent.com/wtfroichi/AndenLibre/main/ios/Runner/Assets.xcassets/AppIcon.appiconset/logo%20norm.png",
   "apps": [
     {
@@ -22,28 +21,28 @@
           "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/latest/download/AndenLibre-1.0.2rev1-iOS-iPadOS.ipa",
           "size": 0,
           "localizedDescription": "Versión 1.0.2rev1. Consulta a publicación de GitHub para coñecer os cambios."
-        }
+        },
         {
           "version": "1.0.2",
           "buildVersion": "1",
           "date": "2026-11-29",
-          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/tag/1.0.2/download/AndenLibre-1.0.2-iOS-iPadOS.ipa",
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.0.2/AndenLibre-1.0.2-iOS-iPadOS.ipa",
           "size": 0,
           "localizedDescription": "Versión 1.0.2. Consulta a publicación de GitHub para coñecer os cambios."
-        }
+        },
         {
           "version": "1.0.1",
           "buildVersion": "1",
           "date": "2026-11-29",
-          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/tag/1.0.1/download/app-unsigned.ipa",
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.0.1/app-unsigned.ipa",
           "size": 0,
           "localizedDescription": "Versión 1.0.1. Consulta a publicación de GitHub para coñecer os cambios."
-        }
+        },
         {
           "version": "1.0.0",
           "buildVersion": "1",
           "date": "2026-11-29",
-          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/tag/1.0.0/download/AndenLibre.ipa",
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.0.0/AndenLibre.ipa",
           "size": 0,
           "localizedDescription": "Versión inicial 1.0.0. Consulta a publicación de GitHub para coñecer os cambios."
         }
