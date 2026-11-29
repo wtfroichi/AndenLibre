@@ -1,0 +1,27 @@
+{
+  "name": "AndénLibre",
+  "subtitle": "Billeteira e información ferroviaria en galego.",
+  "description": "Fonte oficial de AndénLibre para AltStore Classic.",
+  "iconURL": "https://raw.githubusercontent.com/wtfroichi/AndenLibre/main/ios/Runner/Assets.xcassets/AppIcon.appiconset/logo%20norm.png",
+  "apps": [
+    {
+      "name": "AndénLibre",
+      "bundleIdentifier": "com.rprieto.andenlibre",
+      "developerName": "AndénLibre",
+      "subtitle": "Billeteira e paneis ferroviarios.",
+      "localizedDescription": "Importa billetes, consulta circulacións ferroviarias e segue as túas viaxes.",
+      "iconURL": "https://raw.githubusercontent.com/wtfroichi/AndenLibre/main/ios/Runner/Assets.xcassets/AppIcon.appiconset/logo%20norm.png",
+      "tintColor": "#007A53",
+      "versions": [
+        {
+          "version": "1.0.3",
+          "buildVersion": "1",
+          "date": "2026-11-29",
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/latest/download/AndenLibre.ipa",
+          "size": 0,
+          "localizedDescription": "Versión 1.0.3. Consulta a publicación de GitHub para coñecer os cambios."
+        }
+      ]
+    }
+  ]
+}
