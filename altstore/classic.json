@@ -26,11 +26,11 @@
       "versions": [
         {
           "version": "1.1.0",
-          "buildVersion": "1",
+          "buildVersion": "4",
           "date": "2026-11-29",
-          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.1.0/AndenLibre-1.1.0-iOS-iPadOS-build3.ipa",
-          "size": 10533527,
-          "localizedDescription": "Nova implementación de Live Activities e backend de supabase."
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.1.0/AndenLibre-1.1.0-iOS-iPadOS-build4.ipa",
+          "size": 21527419,
+          "localizedDescription": "AndénLibre 1.1.0 (build 4): idiomas, importación de billetes, sincronización e melloras en Wallet e Live Activities."
         },
         {
           "version": "1.0.3",
