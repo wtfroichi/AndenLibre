@@ -15,6 +15,14 @@
       "tintColor": "#007A53",
       "versions": [
         {
+          "version": "1.0.3",
+          "buildVersion": "1",
+          "date": "2026-11-29",
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.0.3/AndenLibre-1.0.3-iOS-iPadOS.ipa",
+          "size": 0,
+          "localizedDescription": "Corrixida a importación desde Apple Wallet e engadíronse recordatorios e temas globais."
+        },
+        {
           "version": "1.0.2",
           "buildVersion": "2",
           "date": "2026-11-29",

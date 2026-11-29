@@ -208,7 +208,9 @@ class PkpassParserService {
     final serial = json['serialNumber']?.toString() ?? '';
 
     return TicketModel(
-      id: serial,
+      id: serial.isNotEmpty
+          ? serial
+          : '${originCode}_${destCode}_${departureTime.toIso8601String()}_${barcode?.message ?? ''}',
       operator: operator,
       origin: originVal,
       originCode:

@@ -3,14 +3,14 @@ set -euo pipefail
 
 VERSION="${1:-}"
 if [[ -z "$VERSION" ]]; then
-  read -r "VERSION?Introduce a etiqueta de release (por exemplo, 1.0.2rev1): "
+  read -r "VERSION?Introduce a versión de release (por exemplo, 1.0.3): "
 fi
 
-if [[ ! "$VERSION" =~ '^([0-9]+\.[0-9]+\.[0-9]+)rev([1-9][0-9]*)$' ]]; then
-  print -u2 "Etiqueta non válida: usa o formato 1.0.2rev1."
+if [[ ! "$VERSION" =~ '^([0-9]+\.[0-9]+\.[0-9]+)$' ]]; then
+  print -u2 "Versión non válida: usa o formato 1.0.3."
   exit 1
 fi
-BASE_VERSION="${match[1]}"
+BASE_VERSION="$VERSION"
 
 PUBSPEC_VERSION=$(sed -n 's/^version: *//p' pubspec.yaml | head -n 1)
 PUBSPEC_BASE=$(print -r -- "$PUBSPEC_VERSION" | sed 's/+.*//')
@@ -31,10 +31,13 @@ if ! git ls-remote origin HEAD >/dev/null 2>&1; then
   print -u2 "Non hai conexión co repositorio de GitHub. Non se iniciou a release."
   exit 1
 fi
-if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1 ||
-  gh release view "$VERSION" >/dev/null 2>&1; then
-  print -u2 "Xa existe a etiqueta ou a release $VERSION en GitHub."
+if gh release view "$VERSION" >/dev/null 2>&1; then
+  print -u2 "Xa existe a release $VERSION en GitHub."
   exit 1
+fi
+REMOTE_TAG_EXISTS=0
+if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+  REMOTE_TAG_EXISTS=1
 fi
 if [[ "$(git branch --show-current)" != "main" ]]; then
   print -u2 "Cambia á rama main antes de publicar."
@@ -93,8 +96,24 @@ fi
 ditto -c -k --sequesterRsrc --keepParent "$MAC_APP" "$MAC_ZIP"
 
 git add \
-  ios/Runner/Info.plist \
+  .gitignore \
+  .env.template \
+  altstore/classic.json \
+  android/app/build.gradle.kts \
+  android/app/src/main/AndroidManifest.xml \
+  ios/Runner.xcodeproj/project.pbxproj \
+  ios/Runner/AppDelegate.swift \
+  ios/ShareExtension/ShareViewController.swift \
   lib/core/constants/app_strings.dart \
+  lib/core/theme/app_theme.dart \
+  lib/features/4_settings/settings_screen.dart \
+  lib/main.dart \
+  lib/services/pkpass_parser_service.dart \
+  lib/services/settings_service.dart \
+  lib/services/sharing_service.dart \
+  lib/services/ticket_reminder_service.dart \
+  macos/Flutter/GeneratedPluginRegistrant.swift \
+  ios/Runner/Info.plist \
   lib/features/1_import/import_screen.dart \
   lib/features/2_tickets/ticket_detail_sheet.dart \
   lib/features/2_tickets/tickets_screen.dart \
@@ -104,9 +123,16 @@ git add \
   pubspec.lock \
   release.sh \
   build/web
-git diff --cached --check
+git diff --cached --check -- . ':(exclude)build/web/**'
 git commit -m "Release $VERSION: $NOTES"
 git push origin main
+if [[ "$REMOTE_TAG_EXISTS" == "1" ]]; then
+  git tag --force "$VERSION"
+  git push --force origin "refs/tags/$VERSION"
+else
+  git tag "$VERSION"
+  git push origin "refs/tags/$VERSION"
+fi
 
 RELEASE_NOTES="## Novidades en $VERSION
 

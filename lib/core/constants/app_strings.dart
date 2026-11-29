@@ -3,6 +3,7 @@
 abstract final class AppStrings {
   // App General
   static const String appName = 'AndénLibre';
+  static const String appVersion = '1.0.3 (Build 1)';
 
   // Bottom Navigation Bar
   static const String navHome = 'Inicio';
@@ -309,6 +310,20 @@ abstract final class AppStrings {
   static const String settingsWalletPrivacy = 'Apple Wallet (.pkpass)';
   static const String settingsWalletPrivacyDescription =
       'Os billetes gárdanse no dispositivo; só se sincronizan coa túa conta se activas esta opción.';
+  static const String settingsTicketReminders = 'Recordatorios dos billetes';
+  static const String settingsTicketRemindersDescription =
+      'Recibe avisos 24 horas e 2 horas antes da saída. Precisan permiso para notificacións.';
+  static const String settingsTicketRemindersPermissionDenied =
+      'Non se concedeu permiso para as notificacións. Podes activalo nos axustes do dispositivo.';
+  static const String ticketReminderNotificationTitle =
+      'A túa viaxe achégase';
+
+  static String ticketReminderNotificationBody(
+    String origin,
+    String destination,
+    String departureTime,
+  ) =>
+      '$origin → $destination: saída ás $departureTime.';
 
   // Account and ticket synchronization
   static const String accountSyncTitle = 'Conta e sincronización';

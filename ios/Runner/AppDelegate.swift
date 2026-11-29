@@ -232,15 +232,8 @@ import Vision
       return true
     }
 
-    guard url.isFileURL else {
-      return super.application(app, open: url, options: options)
-    }
-    let safePath = SceneDelegate.copySecurityScopedUrlToTemp(url) ?? url.path
-    if let channel = SceneDelegate.channel {
-      channel.invokeMethod("onPassReceived", arguments: safePath)
-    } else {
-      SceneDelegate.initialPassPath = safePath
-    }
+    // File URLs are handled by SceneDelegate. Handling them in both delegates
+    // delivered the same Wallet pass twice and raced the temporary-file cleanup.
     return super.application(app, open: url, options: options)
   }
 }

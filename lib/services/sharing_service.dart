@@ -20,6 +20,8 @@ class SharingService with WidgetsBindingObserver {
   final ValueChanged<String> onOpenTicket;
   final ValueChanged<String> onImportError;
   bool _isReadingInbox = false;
+  final Set<String> _processingPaths = <String>{};
+  final Set<String> _processedPaths = <String>{};
 
   SharingService({
     required this.ticketRepository,
@@ -126,6 +128,10 @@ class SharingService with WidgetsBindingObserver {
   }
 
   Future<void> _processFile(String path, {bool sharedInbox = false}) async {
+    if (_processingPaths.contains(path) || _processedPaths.contains(path)) {
+      return;
+    }
+    _processingPaths.add(path);
     try {
       if (!await localFileExists(path)) {
         throw const FormatException('O ficheiro compartido xa non existe.');
@@ -136,16 +142,23 @@ class SharingService with WidgetsBindingObserver {
           ? await PdfTicketParserService.parse(bytes)
           : PkpassParserService.parse(bytes);
       await ticketRepository.saveTicket(ticket);
-      if (sharedInbox) {
-        await _channel.invokeMethod<void>('removeSharedInboxItem', path);
-      } else {
-        await deleteLocalFile(path);
-      }
+      _processedPaths.add(path);
       onTicketImported();
+      try {
+        if (sharedInbox) {
+          await _channel.invokeMethod<void>('removeSharedInboxItem', path);
+        } else {
+          await deleteLocalFile(path);
+        }
+      } catch (_) {
+        // The ticket is already saved; a cleanup failure must not undo import.
+      }
     } on PlatformException catch (error) {
       _reportError(error.message ?? error.code);
     } catch (error) {
       _reportError(error.toString());
+    } finally {
+      _processingPaths.remove(path);
     }
   }
 

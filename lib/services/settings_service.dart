@@ -9,6 +9,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyNearestStation = 'settings_nearest_station';
   static const String _keyLiveActivities = 'settings_live_activities_enabled';
   static const String _keyAppTheme = 'settings_app_theme';
+  static const String _keyTicketReminders = 'settings_ticket_reminders';
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
@@ -22,11 +23,13 @@ class SettingsService extends ChangeNotifier {
   String _defaultStationCode = '22100';
   bool _useNearestStation = false;
   bool _liveActivitiesEnabled = true;
+  bool _ticketRemindersEnabled = false;
   String _appThemeId = AppTheme.defaultPaletteId;
 
   String get defaultStationCode => _defaultStationCode;
   bool get useNearestStation => _useNearestStation;
   bool get liveActivitiesEnabled => _liveActivitiesEnabled;
+  bool get ticketRemindersEnabled => _ticketRemindersEnabled;
   String get appThemeId => _appThemeId;
   bool get useLiveSupabase => true;
 
@@ -38,6 +41,7 @@ class SettingsService extends ChangeNotifier {
           AdifStations.byCode(savedStation)?.adifCode ?? '22100';
       _useNearestStation = prefs.getBool(_keyNearestStation) ?? false;
       _liveActivitiesEnabled = prefs.getBool(_keyLiveActivities) ?? true;
+      _ticketRemindersEnabled = prefs.getBool(_keyTicketReminders) ?? false;
       final savedTheme = prefs.getString(_keyAppTheme);
       if (savedTheme != null &&
           AppTheme.palettes.any((palette) => palette.id == savedTheme)) {
@@ -55,6 +59,7 @@ class SettingsService extends ChangeNotifier {
     String? defaultStationCode,
     bool? useNearestStation,
     bool? liveActivitiesEnabled,
+    bool? ticketRemindersEnabled,
     String? appThemeId,
   }) async {
     final prefs = await SharedPreferences.getInstance();
@@ -74,6 +79,10 @@ class SettingsService extends ChangeNotifier {
     if (liveActivitiesEnabled != null) {
       _liveActivitiesEnabled = liveActivitiesEnabled;
       await prefs.setBool(_keyLiveActivities, _liveActivitiesEnabled);
+    }
+    if (ticketRemindersEnabled != null) {
+      _ticketRemindersEnabled = ticketRemindersEnabled;
+      await prefs.setBool(_keyTicketReminders, _ticketRemindersEnabled);
     }
     if (appThemeId != null &&
         AppTheme.palettes.any((palette) => palette.id == appThemeId)) {

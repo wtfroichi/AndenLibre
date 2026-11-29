@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 final class ShareViewController: UIViewController {
     private let statusLabel = UILabel()
+    private var didStartImport = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -22,6 +23,8 @@ final class ShareViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        guard !didStartImport else { return }
+        didStartImport = true
         importSharedFile()
     }
 
@@ -29,7 +32,7 @@ final class ShareViewController: UIViewController {
         guard let item = extensionContext?.inputItems.first as? NSExtensionItem,
               let provider = item.attachments?.first,
               let identifier = supportedIdentifier(in: provider) else {
-            finish(with: "Non se recibiu ningún ficheiro compatible.", openApp: false)
+            finish(with: "Non se recibiu ningún ficheiro compatible.")
             return
         }
 
@@ -37,19 +40,20 @@ final class ShareViewController: UIViewController {
             guard let self else { return }
             guard let url, error == nil else {
                 self.finish(
-                    with: error?.localizedDescription ?? "Non se puido ler o ficheiro compartido.",
-                    openApp: false
+                    with: error?.localizedDescription ?? "Non se puido ler o ficheiro compartido."
                 )
                 return
             }
             do {
                 let destination = try Self.saveInSharedInbox(from: url)
                 DispatchQueue.main.async {
-                    self.finish(with: "Billete gardado. Abrindo AndénLibre…", openApp: true)
+                    self.finish(
+                        with: "Billete gardado. Abre AndénLibre para importalo."
+                    )
                     _ = destination
                 }
             } catch {
-                self.finish(with: error.localizedDescription, openApp: false)
+                self.finish(with: error.localizedDescription)
             }
         }
     }
@@ -89,16 +93,12 @@ final class ShareViewController: UIViewController {
         return destination
     }
 
-    private func finish(with message: String, openApp: Bool) {
+    private func finish(with message: String) {
         DispatchQueue.main.async {
             self.statusLabel.text = message
-            guard openApp, let context = self.extensionContext,
-                  let url = URL(string: "andenlibre://import-inbox") else {
+            // Share extensions cannot open their containing app on iOS.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 self.extensionContext?.completeRequest(returningItems: nil)
-                return
-            }
-            context.open(url) { _ in
-                context.completeRequest(returningItems: nil)
             }
         }
     }

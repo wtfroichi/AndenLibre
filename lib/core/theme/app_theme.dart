@@ -95,7 +95,7 @@ abstract final class AppTheme {
   static const Color textSecondary = darkTextSecondary;
   static const Color textMuted = darkTextMuted;
 
-  static const String defaultPaletteId = 'adif';
+  static const String defaultPaletteId = 'ocean';
   static const List<AppThemePalette> palettes = [
     AppThemePalette(
       id: 'adif',

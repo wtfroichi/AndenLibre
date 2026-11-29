@@ -19,6 +19,7 @@ import 'services/sharing_service.dart';
 import 'services/supabase_adif_repository.dart';
 import 'services/ticket_repository.dart';
 import 'services/ticket_activity_automation_service.dart';
+import 'services/ticket_reminder_service.dart';
 import 'repositories/ticket_repository.dart' as account_ticket_repository;
 
 final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
@@ -62,12 +63,19 @@ void main() async {
   );
 
   final adifRepo = SupabaseAdifRepository(settingsService: settingsService);
+  final ticketReminderService = TicketReminderService(
+    ticketRepository: ticketRepo,
+  );
+  await ticketReminderService.init(
+    enabled: settingsService.ticketRemindersEnabled,
+  );
 
   runApp(AndenLibreApp(
     ticketRepository: ticketRepo,
     adifRepository: adifRepo,
     settingsService: settingsService,
     authSyncService: authSyncService,
+    ticketReminderService: ticketReminderService,
   ));
 }
 
@@ -76,6 +84,7 @@ class AndenLibreApp extends StatelessWidget {
   final AdifLiveRepository adifRepository;
   final SettingsService settingsService;
   final AuthSyncService authSyncService;
+  final TicketReminderService ticketReminderService;
 
   const AndenLibreApp({
     super.key,
@@ -83,6 +92,7 @@ class AndenLibreApp extends StatelessWidget {
     required this.adifRepository,
     required this.settingsService,
     required this.authSyncService,
+    required this.ticketReminderService,
   });
 
   @override
@@ -98,11 +108,21 @@ class AndenLibreApp extends StatelessWidget {
           themeMode: ThemeMode.system,
           theme: AppTheme.lightThemeFor(seed),
           darkTheme: AppTheme.darkThemeFor(seed),
+          builder: (context, child) => CupertinoTheme(
+            data: CupertinoThemeData(
+              brightness: Theme.of(context).brightness,
+              primaryColor: seed,
+              scaffoldBackgroundColor:
+                  Theme.of(context).scaffoldBackgroundColor,
+            ),
+            child: child ?? const SizedBox.shrink(),
+          ),
           home: MainNavigationShell(
             ticketRepository: ticketRepository,
             adifRepository: adifRepository,
             settingsService: settingsService,
             authSyncService: authSyncService,
+            ticketReminderService: ticketReminderService,
           ),
         );
       },
@@ -115,6 +135,7 @@ class MainNavigationShell extends StatefulWidget {
   final AdifLiveRepository adifRepository;
   final SettingsService settingsService;
   final AuthSyncService authSyncService;
+  final TicketReminderService ticketReminderService;
 
   const MainNavigationShell({
     super.key,
@@ -122,6 +143,7 @@ class MainNavigationShell extends StatefulWidget {
     required this.adifRepository,
     required this.settingsService,
     required this.authSyncService,
+    required this.ticketReminderService,
   });
 
   @override
@@ -185,6 +207,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     widget.settingsService.removeListener(_onSettingsChanged);
     _sharingService.dispose();
     _activityAutomation.dispose();
+    widget.ticketReminderService.dispose();
     super.dispose();
   }
 
@@ -243,6 +266,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 settingsService: widget.settingsService,
                 adifRepository: widget.adifRepository,
                 authSyncService: widget.authSyncService,
+                ticketReminderService: widget.ticketReminderService,
               ),
             ],
           );
@@ -255,11 +279,17 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 radius: 1.2,
                 colors: isDark
                     ? [
-                        AppTheme.adifTeal.withValues(alpha: 0.12),
+                        Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withValues(alpha: 0.10),
                         AppTheme.darkBackground,
                       ]
                     : [
-                        AppTheme.adifMint.withValues(alpha: 0.34),
+                        Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withValues(alpha: 0.08),
                         AppTheme.lightBackground,
                       ],
               ),

@@ -13,6 +13,7 @@ import '../../core/widgets/station_picker_field.dart';
 import '../../services/auth_sync_service.dart';
 import '../../services/adif_live_repository.dart';
 import '../../services/settings_service.dart';
+import '../../services/ticket_reminder_service.dart';
 import '../../services/station_location_service.dart';
 import 'account_auth_sheet.dart';
 
@@ -20,12 +21,14 @@ class SettingsScreen extends StatefulWidget {
   final SettingsService settingsService;
   final AdifLiveRepository adifRepository;
   final AuthSyncService authSyncService;
+  final TicketReminderService ticketReminderService;
 
   const SettingsScreen({
     super.key,
     required this.settingsService,
     required this.adifRepository,
     required this.authSyncService,
+    required this.ticketReminderService,
   });
 
   @override
@@ -34,6 +37,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late bool _liveActivities;
+  late bool _ticketReminders;
   late bool _useNearestStation;
   late String _defaultStation;
   bool _isLocatingNearest = false;
@@ -43,6 +47,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     final s = widget.settingsService;
     _liveActivities = s.liveActivitiesEnabled;
+    _ticketReminders = s.ticketRemindersEnabled;
     _useNearestStation = s.useNearestStation;
     _defaultStation = s.defaultStationCode;
     s.addListener(_syncSettingsFromService);
@@ -59,9 +64,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final service = widget.settingsService;
     setState(() {
       _liveActivities = service.liveActivitiesEnabled;
+      _ticketReminders = service.ticketRemindersEnabled;
       _useNearestStation = service.useNearestStation;
       _defaultStation = service.defaultStationCode;
     });
+  }
+
+  Future<void> _setTicketReminders(bool enabled) async {
+    if (enabled) {
+      final granted = await widget.ticketReminderService.setEnabled(true);
+      if (!granted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(AppStrings.settingsTicketRemindersPermissionDenied),
+            ),
+          );
+        }
+        return;
+      }
+    } else {
+      await widget.ticketReminderService.setEnabled(false);
+    }
+    await widget.settingsService.updateSettings(ticketRemindersEnabled: enabled);
+    if (mounted) setState(() => _ticketReminders = enabled);
   }
 
   Future<void> _saveSettings() async {
@@ -152,6 +178,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           _buildThemeChooser(context),
           const SizedBox(height: 16),
+          if (!kIsWeb &&
+              (defaultTargetPlatform == TargetPlatform.iOS ||
+                  defaultTargetPlatform == TargetPlatform.android ||
+                  defaultTargetPlatform == TargetPlatform.macOS)) ...[
+            GlassContainer(
+              padding: const EdgeInsets.all(18),
+              borderRadius: 24,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          AppStrings.settingsTicketReminders,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: onSurface,
+                          ),
+                        ),
+                      ),
+                      CupertinoSwitch(
+                        value: _ticketReminders,
+                        activeColor: theme.colorScheme.primary,
+                        onChanged: _setTicketReminders,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    AppStrings.settingsTicketRemindersDescription,
+                    style: TextStyle(fontSize: 13, color: onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           _buildAccountCard(context),
           const SizedBox(height: 16),
           if (!kIsWeb &&
@@ -179,7 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       CupertinoSwitch(
                         value: _liveActivities,
-                        activeColor: AppTheme.adifTeal,
+                        activeColor: theme.colorScheme.primary,
                         onChanged: (val) {
                           setState(() => _liveActivities = val);
                           _saveSettings();
@@ -329,7 +394,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${AppStrings.settingsVersion} 1.0.2r1',
+                      '${AppStrings.settingsVersion} ${AppStrings.appVersion}',
                       style: TextStyle(fontSize: 12, color: onSurfaceVariant),
                     ),
                     Text(
