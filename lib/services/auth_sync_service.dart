@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/constants/app_strings.dart';
 import '../models/ticket_model.dart';
+import 'settings_service.dart';
 import 'ticket_repository.dart';
 
 class AuthSyncException implements Exception {
@@ -18,17 +20,21 @@ class AuthSyncException implements Exception {
   String toString() => message;
 }
 
-class AuthSyncService extends ChangeNotifier {
+class AuthSyncService extends ChangeNotifier with WidgetsBindingObserver {
   static const _outboxKey = 'adif_connect_ticket_sync_outbox_v1';
   static const _ticketOwnersKey = 'andenlibre_ticket_sync_owners_v1';
+  static const _deletedTicketIdsKey = 'adif_connect_deleted_ticket_ids_v1';
+  static const _pendingLanguageKey = 'settings_pending_language_sync';
 
   final SupabaseClient _client;
   final LocalTicketRepository _localRepository;
+  final SettingsService _settingsService;
   StreamSubscription<AuthState>? _authSubscription;
   Future<void>? _syncTask;
   Future<void> _outboxWrite = Future<void>.value();
   List<Map<String, dynamic>> _outbox = [];
   final Map<String, String> _ticketOwners = {};
+  final Set<String> _deletedTicketIds = {};
   bool _initialized = false;
   bool _canMergeUnownedLocalTickets = true;
   bool _isSyncing = false;
@@ -37,8 +43,10 @@ class AuthSyncService extends ChangeNotifier {
 
   AuthSyncService({
     required LocalTicketRepository localRepository,
+    required SettingsService settingsService,
     SupabaseClient? client,
   })  : _localRepository = localRepository,
+        _settingsService = settingsService,
         _client = client ?? Supabase.instance.client;
 
   String? get userEmail => _client.auth.currentUser?.email;
@@ -52,6 +60,7 @@ class AuthSyncService extends ChangeNotifier {
 
   Future<void> initialize() async {
     if (_initialized) return;
+    WidgetsBinding.instance.addObserver(this);
     try {
       final preferences = await SharedPreferences.getInstance();
       final storedOutbox = preferences.getString(_outboxKey);
@@ -62,6 +71,9 @@ class AuthSyncService extends ChangeNotifier {
             .map((entry) => Map<String, dynamic>.from(entry))
             .toList();
       }
+      _deletedTicketIds.addAll(
+        preferences.getStringList(_deletedTicketIdsKey) ?? const [],
+      );
     } catch (_) {
       _outbox = [];
     }
@@ -103,6 +115,20 @@ class AuthSyncService extends ChangeNotifier {
     _initialized = true;
     if (isSignedIn) unawaited(_syncAfterAuthentication());
     notifyListeners();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && isSignedIn) {
+      unawaited(_syncAfterAuthentication());
+    }
+  }
+
+  Future<void> syncPreferredLanguage(String language) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_pendingLanguageKey, language);
+    final userId = _client.auth.currentUser?.id;
+    if (userId != null) await _flushPreferredLanguage(userId);
   }
 
   Future<void> signInWithPassword(String email, String password) async {
@@ -178,6 +204,8 @@ class AuthSyncService extends ChangeNotifier {
   }
 
   Future<void> enqueueTicketDelete(String ticketId) async {
+    _deletedTicketIds.add(ticketId);
+    await _persistDeletedTicketIds();
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
     await _queueOperation({
@@ -220,11 +248,34 @@ class AuthSyncService extends ChangeNotifier {
     notifyListeners();
     try {
       await _flushOutbox(userId: user.id, throwOnError: true);
+      await _flushPreferredLanguage(user.id);
+      for (final id in _deletedTicketIds) {
+        await _client.from('user_ticket_deletions').upsert({
+          'user_id': user.id,
+          'local_ticket_id': id,
+          'deleted_at': DateTime.now().toUtc().toIso8601String(),
+        }, onConflict: 'user_id,local_ticket_id');
+      }
+      final tombstones = await _client
+          .from('user_ticket_deletions')
+          .select('local_ticket_id')
+          .eq('user_id', user.id);
+      final deletedIds = tombstones
+          .map((row) => row['local_ticket_id']?.toString())
+          .whereType<String>()
+          .toSet();
+      _deletedTicketIds.addAll(deletedIds);
+      for (final id in deletedIds) {
+        await _localRepository.deleteTicketFromSync(id);
+        _ticketOwners.remove(id);
+      }
+      await _persistDeletedTicketIds();
       final localTickets = _localRepository.currentTickets;
       final accountTickets = localTickets
           .where((ticket) =>
-              (_ticketOwners[ticket.id] == null &&
-                  _canMergeUnownedLocalTickets) ||
+              !_deletedTicketIds.contains(ticket.id) &&
+                  (_ticketOwners[ticket.id] == null &&
+                      _canMergeUnownedLocalTickets) ||
               _ticketOwners[ticket.id] == user.id)
           .toList(growable: false);
       if (accountTickets.isNotEmpty) {
@@ -277,12 +328,19 @@ class AuthSyncService extends ChangeNotifier {
     for (final operation in pending) {
       try {
         if (operation['operation'] == 'delete') {
+          await _client.from('user_ticket_deletions').upsert({
+            'user_id': currentUserId,
+            'local_ticket_id': operation['localTicketId'] as String,
+            'deleted_at': DateTime.now().toUtc().toIso8601String(),
+          }, onConflict: 'user_id,local_ticket_id');
           await _client
               .from('user_tickets')
               .delete()
               .eq('user_id', currentUserId)
               .eq('local_ticket_id', operation['localTicketId'] as String);
           _ticketOwners.remove(operation['localTicketId'] as String);
+          _deletedTicketIds.add(operation['localTicketId'] as String);
+          await _persistDeletedTicketIds();
         } else {
           final json = operation['ticket'];
           if (json is! Map<String, dynamic>) continue;
@@ -291,6 +349,13 @@ class AuthSyncService extends ChangeNotifier {
                 _remoteRecord(currentUserId, ticket),
                 onConflict: 'user_id,local_ticket_id',
               );
+          await _client
+              .from('user_ticket_deletions')
+              .delete()
+              .eq('user_id', currentUserId)
+              .eq('local_ticket_id', ticket.id);
+          _deletedTicketIds.remove(ticket.id);
+          await _persistDeletedTicketIds();
           _ticketOwners[ticket.id] = currentUserId;
         }
         await _persistTicketOwners();
@@ -342,6 +407,48 @@ class AuthSyncService extends ChangeNotifier {
     await preferences.setString(_ticketOwnersKey, jsonEncode(_ticketOwners));
   }
 
+  Future<void> _flushPreferredLanguage(String userId) async {
+    final preferences = await SharedPreferences.getInstance();
+    final pending = preferences.getString(_pendingLanguageKey);
+    if (pending == null) {
+      final remoteRows = await _client
+          .from('user_preferences')
+          .select('preferred_language')
+          .eq('user_id', userId)
+          .limit(1);
+      final remoteLanguage = remoteRows.isEmpty
+          ? null
+          : remoteRows.first['preferred_language']?.toString();
+      if (remoteLanguage != null &&
+          const {'system', 'gl', 'es', 'ca', 'eu', 'pt'}
+              .contains(remoteLanguage)) {
+        await _settingsService.updateSettings(
+            preferredLanguage: remoteLanguage);
+        return;
+      }
+    }
+    final language = pending ?? _settingsService.preferredLanguage;
+    await _client.from('user_preferences').upsert({
+      'user_id': userId,
+      'preferred_language': language,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'user_id');
+    try {
+      await _client.auth.updateUser(UserAttributes(data: {
+        'preferred_language': language,
+      }));
+    } catch (_) {
+      // The preferences table remains the authoritative cross-device value.
+    }
+    if (pending != null) await preferences.remove(_pendingLanguageKey);
+  }
+
+  Future<void> _persistDeletedTicketIds() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(
+        _deletedTicketIdsKey, _deletedTicketIds.toList());
+  }
+
   String _authErrorMessage(Object error) {
     final message = error.toString().toLowerCase();
     if (message.contains('invalid login credentials') ||
@@ -372,6 +479,7 @@ class AuthSyncService extends ChangeNotifier {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_authSubscription?.cancel());
     super.dispose();
   }

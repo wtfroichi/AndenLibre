@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 
@@ -25,7 +26,7 @@ class LiquidGlassContainer extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.margin,
     this.borderRadius = 24,
-    this.blurSigma = 20,
+    this.blurSigma = 28,
     this.backgroundColor,
     this.borderColor,
     this.glowColor,
@@ -36,15 +37,18 @@ class LiquidGlassContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = AppTheme.isDark(context);
     final surface = backgroundColor ??
-        (isDark
-            ? const Color(0xFF161F2A).withValues(alpha: 0.82)
-            : Colors.white.withValues(alpha: 0.78));
+        Colors.white.withValues(alpha: isDark ? 0.09 : 0.62);
     final edge = borderColor ??
         (isDark ? const Color(0xFF2B394A) : const Color(0xFFD0D9E2));
 
-    Widget content = DecoratedBox(
+    Widget content = Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0x73FFFFFF), Color(0x14FFFFFF)],
+        ),
         boxShadow: [
           BoxShadow(
             color: (glowColor ?? AppTheme.adifTeal)
@@ -55,8 +59,9 @@ class LiquidGlassContainer extends StatelessWidget {
           ),
         ],
       ),
+      padding: const EdgeInsets.all(1),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
+        borderRadius: BorderRadius.circular(borderRadius - 1),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
           child: Container(
@@ -65,10 +70,30 @@ class LiquidGlassContainer extends StatelessWidget {
             padding: padding,
             decoration: BoxDecoration(
               color: surface,
-              borderRadius: BorderRadius.circular(borderRadius),
-              border: Border.all(color: edge, width: 1),
+              borderRadius: BorderRadius.circular(borderRadius - 1),
+              border: Border.all(color: edge.withValues(alpha: 0.24), width: 0.5),
             ),
-            child: child,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.center,
+                          colors: [
+                            Colors.white.withValues(alpha: isDark ? 0.12 : 0.22),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                child,
+              ],
+            ),
           ),
         ),
       ),
@@ -78,15 +103,52 @@ class LiquidGlassContainer extends StatelessWidget {
       content = Padding(padding: margin!, child: content);
     }
     if (onTap != null) {
-      content = Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(borderRadius),
-          child: content,
-        ),
+      content = _GlassPressable(
+        borderRadius: borderRadius,
+        onTap: onTap!,
+        child: content,
       );
     }
     return content;
   }
+}
+
+class _GlassPressable extends StatefulWidget {
+  final Widget child;
+  final double borderRadius;
+  final VoidCallback onTap;
+
+  const _GlassPressable({
+    required this.child,
+    required this.borderRadius,
+    required this.onTap,
+  });
+
+  @override
+  State<_GlassPressable> createState() => _GlassPressableState();
+}
+
+class _GlassPressableState extends State<_GlassPressable> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTapDown: (_) {
+          _setPressed(true);
+          HapticFeedback.selectionClick();
+        },
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _pressed ? 0.97 : 1,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.elasticOut,
+          child: widget.child,
+        ),
+      );
 }

@@ -73,6 +73,12 @@ class LocalTicketRepository implements TicketRepository {
     await _persist();
   }
 
+  Future<void> deleteTicketFromSync(String id) async {
+    final updated = _ticketsNotifier.value.where((item) => item.id != id).toList();
+    _ticketsNotifier.value = updated;
+    await _persist();
+  }
+
   Future<void> _persist() async {
     try {
       final prefs = await SharedPreferences.getInstance();

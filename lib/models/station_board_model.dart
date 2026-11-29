@@ -39,6 +39,7 @@ class StationBoardItem {
   final RailOperator operator;
   final String trainType; // AVE, AVANT, AVLO, INTERCITY, REGIONAL, CERCANÍAS
   final String trainNumber;
+  final String? trainSeries;
   final String destination; // "Madrid-Chamartín"
   final String origin; // for arrivals
   final List<String> stops;
@@ -55,6 +56,7 @@ class StationBoardItem {
     required this.operator,
     required this.trainType,
     required this.trainNumber,
+    this.trainSeries,
     required String destination,
     required String origin,
     required this.stops,
@@ -94,6 +96,9 @@ class StationBoardItem {
       operator: RailOperator.values.byName(json['operator'] as String),
       trainType: json['trainType'] as String,
       trainNumber: json['trainNumber'] as String,
+      trainSeries: json['trainSeries'] as String? ??
+          json['serie'] as String? ??
+          json['material'] as String?,
       destination: json['destination'] as String,
       origin: json['origin'] as String? ?? '',
       stops: (json['stops'] as List<dynamic>?)
@@ -115,6 +120,7 @@ class StationBoardItem {
         'operator': operator.name,
         'trainType': trainType,
         'trainNumber': trainNumber,
+        if (trainSeries != null) 'trainSeries': trainSeries,
         'destination': destination,
         'origin': origin,
         'stops': stops,

@@ -1,4 +1,4 @@
-package es.andenlibre.app
+package com.rprieto.andenlibre
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager

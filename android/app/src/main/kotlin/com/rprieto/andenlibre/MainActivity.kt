@@ -1,4 +1,4 @@
-package es.andenlibre.app
+package com.rprieto.andenlibre
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -19,6 +19,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -33,6 +34,7 @@ class MainActivity : FlutterActivity() {
     private var notificationPermissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         super.onCreate(savedInstanceState)
         handleIncomingIntent(intent)
     }
@@ -42,13 +44,13 @@ class MainActivity : FlutterActivity() {
 
         sharingChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "es.andenlibre.app/sharing"
+            "com.rprieto.andenlibre/sharing"
         )
         sharingChannel?.setMethodCallHandler(::handleSharingCall)
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "es.andenlibre.app/pdf"
+            "com.rprieto.andenlibre/pdf"
         ).setMethodCallHandler { call, result ->
             if (call.method == "extractPdfText") {
                 val bytes = call.arguments as? ByteArray
@@ -64,14 +66,14 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "es.andenlibre.app/widget-cache"
+            "com.rprieto.andenlibre/widget-cache"
         ).setMethodCallHandler { call, result ->
             handleWidgetCacheCall(call, result)
         }
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "es.andenlibre.app/live_activity"
+            "com.rprieto.andenlibre/live_activity"
         ).setMethodCallHandler { call, result ->
             handleLiveActivityCall(call, result)
         }

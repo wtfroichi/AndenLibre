@@ -6,7 +6,7 @@ import '../models/station_board_model.dart';
 
 abstract final class StationWidgetCache {
   static const MethodChannel _channel =
-      MethodChannel('es.andenlibre.app/widget-cache');
+      MethodChannel('com.rprieto.andenlibre/widget-cache');
 
   static Future<void> updateDefaultStation(StationInfo station) async {
     if (kIsWeb ||

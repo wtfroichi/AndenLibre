@@ -25,9 +25,9 @@ class LiveActivityService {
   static const String _appGroupId = 'group.com.rprieto.andenlibre';
   final LiveActivities _liveActivities = LiveActivities();
   static const MethodChannel _androidChannel =
-      MethodChannel('es.andenlibre.app/live_activity');
+      MethodChannel('com.rprieto.andenlibre/live_activity');
   static const MethodChannel _iosNativeChannel =
-      MethodChannel('es.andenlibre.app/live_activity');
+      MethodChannel('com.rprieto.andenlibre/live_activity');
   static const int _androidNotificationId = 4201;
   static const String _storedActivityIdKey = 'live_activity_id';
   static const String _storedTicketIdKey = 'live_activity_ticket_id';
@@ -229,10 +229,14 @@ class LiveActivityService {
         try {
           await _liveActivities.updateActivity(id, activityData);
         } catch (_) {
-          await _iosNativeChannel.invokeMethod<void>('update', {
+          final newId = await _iosNativeChannel.invokeMethod<String>('update', {
             'activityId': id,
             'data': activityData,
           });
+          if (newId != null && newId != id) {
+            await _rememberActivity(newId, ticket.id);
+            return newId;
+          }
         }
         await _rememberActivity(id, ticket.id);
         return id;
@@ -322,13 +326,14 @@ class LiveActivityService {
     try {
       final id = _activeActivityId;
       if (id != null) {
-        await _iosNativeChannel.invokeMethod<void>('update', {
+        final newId = await _iosNativeChannel.invokeMethod<String>('update', {
           'activityId': id,
           'data': activityData,
         });
         final ticketId = activityData['ticketId']?.toString();
-        if (ticketId != null) await _rememberActivity(id, ticketId);
-        return id;
+        final effectiveId = newId ?? id;
+        if (ticketId != null) await _rememberActivity(effectiveId, ticketId);
+        return effectiveId;
       }
       return await _startNativeActivity(activityData);
     } catch (error) {

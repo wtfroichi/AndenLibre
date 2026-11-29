@@ -370,13 +370,13 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                 ]),
                 child: TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'es.andenlibre.app',
+                  userAgentPackageName: 'com.rprieto.andenlibre',
                 ),
               )
             else
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'es.andenlibre.app',
+                userAgentPackageName: 'com.rprieto.andenlibre',
               ),
             MarkerLayer(
               markers: [
@@ -396,7 +396,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
           ],
         ),
         Positioned(
-          top: 8,
+          top: 4,
           left: 12,
           right: 12,
           child: Column(

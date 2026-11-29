@@ -25,6 +25,9 @@ TrainCategory? classifyTrain({
   String? routeShortName,
   String? line,
   String? operatorName,
+  String? origin,
+  String? destination,
+  List<String>? stops,
 }) {
   final values = [
     serviceBrand,
@@ -42,6 +45,7 @@ TrainCategory? classifyTrain({
       .replaceAll('Ó', 'O')
       .replaceAll('Ú', 'U');
   final normalizedLine = (line ?? routeShortName ?? '').toUpperCase();
+  final digits = trainNumber?.replaceAll(RegExp(r'\D'), '') ?? '';
 
   if (normalized.contains('CERCANIAS') ||
       normalized.contains('RODALIES') ||
@@ -53,7 +57,27 @@ TrainCategory? classifyTrain({
     return TrainCategory.cercanias;
   }
 
-  final digits = trainNumber?.replaceAll(RegExp(r'\D'), '') ?? '';
+  final trainNumberValue = int.tryParse(digits);
+  final servesEixoAtlantico = [origin, destination, ...(stops ?? const [])]
+      .whereType<String>()
+      .any((station) {
+    final normalizedStation = station.toUpperCase();
+    return normalizedStation.contains('VIGO') ||
+        normalizedStation.contains('PONTEVEDRA');
+  });
+  final isOurenseAtlanticAvant = trainNumberValue != null &&
+      trainNumberValue >= 9062 &&
+      trainNumberValue <= 9212 &&
+      (digits.endsWith('1') || digits.endsWith('2'));
+  if (digits.length == 5 && digits.startsWith('09')) {
+    if (isOurenseAtlanticAvant) return TrainCategory.highSpeed;
+    if ((trainNumberValue! >= 9011 && trainNumberValue <= 9052) ||
+        RegExp(r'^09\d{2}[034]$').hasMatch(digits) ||
+        servesEixoAtlantico) {
+      return TrainCategory.intercityRegional;
+    }
+  }
+
   if (RegExp(r'^[03]\d{4}$').hasMatch(digits)) {
     return TrainCategory.highSpeed;
   }
@@ -140,6 +164,11 @@ class LiveTrain {
     final routeShortName = json['routeShortName']?.toString();
     final line = json['line']?.toString();
     final operatorName = json['operator']?.toString();
+    final origin = json['origin'] as String?;
+    final destination = json['destination'] as String?;
+    final stops = (json['stops'] as List<dynamic>?)
+        ?.map((stop) => stop.toString())
+        .toList(growable: false);
     return LiveTrain(
       id: json['id']?.toString() ?? json['trainNumber']?.toString() ?? '',
       trainNumber: trainNumber,
@@ -159,14 +188,17 @@ class LiveTrain {
         routeShortName: routeShortName,
         line: line,
         operatorName: operatorName,
+        origin: origin,
+        destination: destination,
+        stops: stops,
       ),
       latitude: (json['lat'] as num).toDouble(),
       longitude: (json['lng'] as num).toDouble(),
       bearingDegrees: (json['bearingDegrees'] as num?)?.toDouble(),
       speedKmh: (json['speedKmh'] as num?)?.toDouble(),
       delayMinutes: (json['delayMinutes'] as num?)?.toInt(),
-      origin: json['origin'] as String?,
-      destination: json['destination'] as String?,
+      origin: origin,
+      destination: destination,
       currentStation: json['currentStation'] as String?,
       nextStop: json['nextStop'] as String?,
       platform: json['platform'] as String?,
