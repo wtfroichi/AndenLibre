@@ -25,11 +25,11 @@
       "versions": [
         {
           "version": "1.0.3",
-          "buildVersion": "2",
+          "buildVersion": "3",
           "date": "2026-11-29",
-          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.0.3/AndenLibre-1.0.3-iOS-iPadOS-build2.ipa",
-          "size": 10533875,
-          "localizedDescription": "Corrixida a importación desde Apple Wallet e actualizado o App Group para instalacións AltStore."
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.0.3/AndenLibre-1.0.3-iOS-iPadOS-build3.ipa",
+          "size": 10533527,
+          "localizedDescription": "Corrixida a instalación da extensión de Live Activities e actualizado o App Group."
         },
         {
           "version": "1.0.2",
