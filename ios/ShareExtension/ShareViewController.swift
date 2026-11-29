@@ -70,7 +70,7 @@ final class ShareViewController: UIViewController {
 
     private static func saveInSharedInbox(from source: URL) throws -> URL {
         guard let container = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.es.andenlibre.app"
+            forSecurityApplicationGroupIdentifier: "group.com.rprieto.andenlibre"
         ) else {
             throw NSError(
                 domain: "AndenLibre.ShareExtension",

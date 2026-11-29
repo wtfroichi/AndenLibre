@@ -161,7 +161,7 @@ import Vision
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     widgetChannel.setMethodCallHandler { call, result in
-      guard let defaults = UserDefaults(suiteName: "group.es.andenlibre.app") else {
+      guard let defaults = UserDefaults(suiteName: "group.com.rprieto.andenlibre") else {
         result(FlutterError(
           code: "APP_GROUP_UNAVAILABLE",
           message: "Non está dispoñible o grupo compartido da aplicación.",
@@ -257,7 +257,7 @@ struct LiveActivitiesAppAttributes: ActivityAttributes, Identifiable {
 }
 
 private enum NativeActivityStore {
-  static let appGroup = "group.es.andenlibre.app"
+  static let appGroup = "group.com.rprieto.andenlibre"
 
   static func write(_ values: [String: Any], id: UUID, to defaults: UserDefaults) {
     for (key, value) in values where key != "activityId" && key != "data" {
@@ -284,7 +284,7 @@ private enum NativeActivityError: LocalizedError {
 }
 
 private enum SharedInbox {
-  private static let appGroup = "group.es.andenlibre.app"
+  private static let appGroup = "group.com.rprieto.andenlibre"
 
   static func filePaths() -> [String] {
     guard let container = FileManager.default.containerURL(

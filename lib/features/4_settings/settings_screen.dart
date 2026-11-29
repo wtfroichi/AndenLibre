@@ -86,7 +86,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } else {
       await widget.ticketReminderService.setEnabled(false);
     }
-    await widget.settingsService.updateSettings(ticketRemindersEnabled: enabled);
+    await widget.settingsService
+        .updateSettings(ticketRemindersEnabled: enabled);
     if (mounted) setState(() => _ticketReminders = enabled);
   }
 
@@ -398,7 +399,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(fontSize: 12, color: onSurfaceVariant),
                     ),
                     Text(
-                      '${AppStrings.settingsVersion} Desenvolto por @wtfroichi - Contacto: dev@rprieto.com',
+                      '${AppStrings.settingsVersion} Desenvolto por @wtfroichi',
+                      style: TextStyle(fontSize: 12, color: onSurfaceVariant),
+                    ),
+                    Text(
+                      '${AppStrings.settingsVersion} Contacto: dev@rprieto.com',
                       style: TextStyle(fontSize: 12, color: onSurfaceVariant),
                     ),
                   ],

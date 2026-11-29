@@ -13,14 +13,23 @@
       "localizedDescription": "Importa billetes, consulta circulacións ferroviarias e segue as túas viaxes.",
       "iconURL": "https://raw.githubusercontent.com/wtfroichi/AndenLibre/main/ios/Runner/Assets.xcassets/AppIcon.appiconset/logo%20norm.png",
       "tintColor": "#007A53",
+      "appPermissions": {
+        "entitlements": [
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {
+          "NSCameraUsageDescription": "AndénLibre precisa acceder á cámara para escanear o código de barras do billete.",
+          "NSLocationWhenInUseUsageDescription": "Usamos a túa localización durante a viaxe con seguimento activo para pechar a actividade ao chegar á estación de destino. As comprobacións fanse cada 15 minutos."
+        }
+      },
       "versions": [
         {
           "version": "1.0.3",
-          "buildVersion": "1",
+          "buildVersion": "2",
           "date": "2026-11-29",
-          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.0.3/AndenLibre-1.0.3-iOS-iPadOS.ipa",
-          "size": 0,
-          "localizedDescription": "Corrixida a importación desde Apple Wallet e engadíronse recordatorios e temas globais."
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.0.3/AndenLibre-1.0.3-iOS-iPadOS-build2.ipa",
+          "size": 10533875,
+          "localizedDescription": "Corrixida a importación desde Apple Wallet e actualizado o App Group para instalacións AltStore."
         },
         {
           "version": "1.0.2",

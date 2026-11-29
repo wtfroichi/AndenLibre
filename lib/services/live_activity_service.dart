@@ -22,7 +22,7 @@ class LiveActivityService {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  static const String _appGroupId = 'group.es.andenlibre.app';
+  static const String _appGroupId = 'group.com.rprieto.andenlibre';
   final LiveActivities _liveActivities = LiveActivities();
   static const MethodChannel _androidChannel =
       MethodChannel('es.andenlibre.app/live_activity');

@@ -3,7 +3,7 @@
 abstract final class AppStrings {
   // App General
   static const String appName = 'AndénLibre';
-  static const String appVersion = '1.0.3 (Build 1)';
+  static const String appVersion = '1.0.3 (Build 2)';
 
   // Bottom Navigation Bar
   static const String navHome = 'Inicio';

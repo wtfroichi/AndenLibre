@@ -1,7 +1,7 @@
 name: anden_libre
 description: "AndénLibre - Multimodal rail companion for iOS"
 publish_to: "none"
-version: 1.0.3+1
+version: 1.0.3+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
