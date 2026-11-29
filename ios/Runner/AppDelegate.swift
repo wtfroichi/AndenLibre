@@ -4,6 +4,7 @@ import WidgetKit
 import ActivityKit
 import PDFKit
 import Vision
+import PassKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -17,14 +18,43 @@ import Vision
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
 
+    let walletChannel = FlutterMethodChannel(
+      name: "com.rprieto.andenlibre/wallet",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    walletChannel.setMethodCallHandler { call, result in
+      guard call.method == "presentPkpass",
+            let typedData = call.arguments as? FlutterStandardTypedData else {
+        result(FlutterError(code: "INVALID_PASS_DATA", message: "Invalid pass data.", details: nil))
+        return
+      }
+      do {
+        let pass = try PKPass(data: typedData.data)
+        guard PKAddPassesViewController.canAddPasses(),
+              let controller = PKAddPassesViewController(pass: pass),
+              let root = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .flatMap({ $0.windows })
+                .first(where: { $0.isKeyWindow })?.rootViewController else {
+          result(FlutterError(code: "WALLET_UNAVAILABLE", message: "Apple Wallet cannot add passes on this device.", details: nil))
+          return
+        }
+        var presenter = root
+        while let presented = presenter.presentedViewController { presenter = presented }
+        presenter.present(controller, animated: true) { result(nil) }
+      } catch {
+        result(FlutterError(code: "INVALID_PKPASS", message: error.localizedDescription, details: nil))
+      }
+    }
+
     let channel = FlutterMethodChannel(
-      name: "es.andenlibre.app/sharing",
+      name: "com.rprieto.andenlibre/sharing",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     SceneDelegate.channel = channel
 
     let activityChannel = FlutterMethodChannel(
-      name: "es.andenlibre.app/live_activity",
+      name: "com.rprieto.andenlibre/live_activity",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     activityChannel.setMethodCallHandler { call, result in
@@ -65,10 +95,24 @@ import Vision
             guard let payload = call.arguments as? [String: Any],
                   let activityId = payload["activityId"] as? String,
                   let data = payload["data"] as? [String: Any],
-                  let activity = Activity<LiveActivitiesAppAttributes>.activities
-                    .first(where: { $0.id == activityId }),
+                  ActivityAuthorizationInfo().areActivitiesEnabled,
                   let defaults = UserDefaults(suiteName: NativeActivityStore.appGroup) else {
               throw NativeActivityError.activityNotFound
+            }
+            guard let activity = Activity<LiveActivitiesAppAttributes>.activities
+              .first(where: { $0.id == activityId }) else {
+              let attributes = LiveActivitiesAppAttributes()
+              NativeActivityStore.write(data, id: attributes.id, to: defaults)
+              let activity = try Activity<LiveActivitiesAppAttributes>.request(
+                attributes: attributes,
+                content: ActivityContent(
+                  state: LiveActivitiesAppAttributes.ContentState(appGroupId: NativeActivityStore.appGroup),
+                  staleDate: nil
+                ),
+                pushType: nil
+              )
+              result(activity.id)
+              return
             }
             NativeActivityStore.write(data, id: activity.attributes.id, to: defaults)
             await activity.update(ActivityContent(
@@ -77,7 +121,7 @@ import Vision
               ),
               staleDate: nil
             ))
-            result(nil)
+            result(activity.id)
           case "end":
             guard let activityId = call.arguments as? String,
                   let activity = Activity<LiveActivitiesAppAttributes>.activities
@@ -126,7 +170,7 @@ import Vision
     }
 
     let pdfChannel = FlutterMethodChannel(
-      name: "es.andenlibre.app/pdf",
+      name: "com.rprieto.andenlibre/pdf",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     pdfChannel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
@@ -157,7 +201,7 @@ import Vision
     }
 
     let widgetChannel = FlutterMethodChannel(
-      name: "es.andenlibre.app/widget-cache",
+      name: "com.rprieto.andenlibre/widget-cache",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     widgetChannel.setMethodCallHandler { call, result in

@@ -69,6 +69,7 @@ class TicketModel {
   final DateTime arrivalTime;
   final String trainNumber;
   final String trainType; // AVE, AVANT, AVLO, INTERCITY, REGIONAL, CERCANÍAS
+  final String? trainSeries;
   final String coach;
   final String seat;
   final String seatClass;
@@ -81,6 +82,7 @@ class TicketModel {
   final String bookingReference; // Localizador
   final TicketBarcode? barcode;
   final bool isManualEntry;
+  final String? originalPkpassBase64;
 
   const TicketModel({
     required this.id,
@@ -93,6 +95,7 @@ class TicketModel {
     required this.arrivalTime,
     required this.trainNumber,
     required this.trainType,
+    this.trainSeries,
     required this.coach,
     required this.seat,
     required this.seatClass,
@@ -105,6 +108,7 @@ class TicketModel {
     required this.bookingReference,
     this.barcode,
     this.isManualEntry = false,
+    this.originalPkpassBase64,
   });
 
   Duration get travelDuration => arrivalTime.difference(departureTime);
@@ -120,6 +124,7 @@ class TicketModel {
         arrivalTime: arrivalTime,
         trainNumber: trainNumber,
         trainType: trainType,
+        trainSeries: trainSeries,
         coach: coach,
         seat: seat,
         seatClass: seatClass,
@@ -132,6 +137,7 @@ class TicketModel {
         bookingReference: bookingReference,
         barcode: barcode ?? this.barcode,
         isManualEntry: isManualEntry,
+        originalPkpassBase64: originalPkpassBase64,
       );
 
   factory TicketModel.fromJson(Map<String, dynamic> json) {
@@ -153,6 +159,7 @@ class TicketModel {
       arrivalTime: DateTime.parse(json['arrivalTime'] as String),
       trainNumber: json['trainNumber'] as String,
       trainType: json['trainType'] as String,
+      trainSeries: json['trainSeries'] as String?,
       coach: json['coach'] as String,
       seat: json['seat'] as String,
       seatClass: json['seatClass'] as String,
@@ -165,6 +172,7 @@ class TicketModel {
       bookingReference: json['bookingReference'] as String,
       barcode: rawBarcode?.hasFullPayload == true ? rawBarcode : null,
       isManualEntry: json['isManualEntry'] as bool? ?? isLegacySyntheticBarcode,
+      originalPkpassBase64: json['originalPkpassBase64'] as String?,
     );
   }
 
@@ -179,6 +187,7 @@ class TicketModel {
         'arrivalTime': arrivalTime.toIso8601String(),
         'trainNumber': trainNumber,
         'trainType': trainType,
+        if (trainSeries != null) 'trainSeries': trainSeries,
         'coach': coach,
         'seat': seat,
         'seatClass': seatClass,
@@ -191,6 +200,8 @@ class TicketModel {
         if (ticketNumber != null) 'ticketNumber': ticketNumber,
         'bookingReference': bookingReference,
         if (isManualEntry) 'isManualEntry': true,
+        if (originalPkpassBase64 != null)
+          'originalPkpassBase64': originalPkpassBase64,
         if (barcode != null) 'barcode': barcode!.toJson(),
       };
 }

@@ -87,7 +87,7 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-                <action android:name="es.andenlibre.app/widget-refresh"/>
+                <action android:name="com.rprieto.andenlibre/widget-refresh"/>
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

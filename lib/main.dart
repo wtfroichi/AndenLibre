@@ -2,7 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'l10n/app_localizations.dart';
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/glass_container.dart';
@@ -12,6 +14,7 @@ import 'features/2_tickets/tickets_screen.dart';
 import 'features/3_station_board/station_board_screen.dart';
 import 'features/4_settings/settings_screen.dart';
 import 'features/5_live_map/live_map_screen.dart';
+import 'features/6_stats/travel_stats_screen.dart';
 import 'services/adif_live_repository.dart';
 import 'services/auth_sync_service.dart';
 import 'services/settings_service.dart';
@@ -55,6 +58,7 @@ void main() async {
   await localTicketRepository.init();
   final authSyncService = AuthSyncService(
     localRepository: localTicketRepository,
+    settingsService: settingsService,
   );
   await authSyncService.initialize();
   final ticketRepo = account_ticket_repository.SyncedTicketRepository(
@@ -105,6 +109,14 @@ class AndenLibreApp extends StatelessWidget {
           scaffoldMessengerKey: rootScaffoldMessengerKey,
           title: AppStrings.appName,
           debugShowCheckedModeBanner: false,
+          locale: settingsService.locale,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
           themeMode: ThemeMode.system,
           theme: AppTheme.lightThemeFor(seed),
           darkTheme: AppTheme.darkThemeFor(seed),
@@ -162,6 +174,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     AppStrings.ticketsTitle,
     AppStrings.stationsTitle,
     AppStrings.mapTitle,
+    'As miñas viaxes',
     AppStrings.settingsTitle,
   ];
 
@@ -222,7 +235,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       child: Scaffold(
         backgroundColor: AppTheme.getBackgroundColor(context),
         extendBody: true,
-        extendBodyBehindAppBar: true,
+        extendBodyBehindAppBar: false,
         appBar: AppBar(
           centerTitle: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS,
           toolbarHeight: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
@@ -262,6 +275,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 initialStationCode: widget.settingsService.defaultStationCode,
               ),
               LiveMapScreen(isVisible: _currentIndex == 3),
+              TravelStatsScreen(repository: widget.ticketRepository),
               SettingsScreen(
                 settingsService: widget.settingsService,
                 adifRepository: widget.adifRepository,
@@ -302,9 +316,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 1440),
                           child: Padding(
-                            padding: EdgeInsets.fromLTRB(
+                            padding: const EdgeInsets.fromLTRB(
                               24,
-                              MediaQuery.of(context).padding.top + 56,
+                              12,
                               24,
                               12,
                             ),
@@ -342,6 +356,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                   ),
                                   _buildNavItem(
                                     4,
+                                    CupertinoIcons.chart_bar_fill,
+                                    AppStrings.navStats,
+                                    isDark,
+                                  ),
+                                  _buildNavItem(
+                                    5,
                                     CupertinoIcons.gear_alt_fill,
                                     AppStrings.navSettings,
                                     isDark,
@@ -370,8 +390,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                     ? Row(
                         children: [
                           Padding(
-                            padding: EdgeInsets.only(
-                              top: MediaQuery.of(context).padding.top + 56,
+                            padding: const EdgeInsets.only(
+                              top: 12,
                             ),
                             child: NavigationRail(
                               selectedIndex: _currentIndex,
@@ -407,6 +427,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                   label: Text(AppStrings.navMap),
                                 ),
                                 NavigationRailDestination(
+                                  icon: Icon(Icons.insights_outlined),
+                                  selectedIcon: Icon(Icons.insights),
+                                  label: Text(AppStrings.navStats),
+                                ),
+                                NavigationRailDestination(
                                   icon: Icon(Icons.settings_outlined),
                                   selectedIcon: Icon(Icons.settings),
                                   label: Text(AppStrings.navSettings),
@@ -422,9 +447,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                 constraints:
                                     const BoxConstraints(maxWidth: 1500),
                                 child: Padding(
-                                  padding: EdgeInsets.fromLTRB(
+                                  padding: const EdgeInsets.fromLTRB(
                                     24,
-                                    MediaQuery.of(context).padding.top + 56,
+                                    12,
                                     24,
                                     0,
                                   ),
@@ -436,112 +461,110 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                         ],
                       )
                     : Padding(
-                        padding: EdgeInsets.only(
-                          top: MediaQuery.of(context).padding.top +
-                              (!kIsWeb &&
-                                      defaultTargetPlatform ==
-                                          TargetPlatform.iOS
-                                  ? 44
-                                  : 56),
-                        ),
+                        padding: const EdgeInsets.only(top: 4),
                         child: tabs,
                       ),
           );
         }),
-        bottomNavigationBar: (kIsWeb &&
-                    MediaQuery.sizeOf(context).width >= 900) ||
-                (!kIsWeb &&
-                    (defaultTargetPlatform == TargetPlatform.macOS ||
-                        (defaultTargetPlatform == TargetPlatform.iOS &&
-                            MediaQuery.sizeOf(context).width >= 700)))
-            ? null
-            : !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
-                ? SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
-                      child: LiquidGlassContainer(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 6,
+        bottomNavigationBar:
+            (kIsWeb && MediaQuery.sizeOf(context).width >= 900) ||
+                    (!kIsWeb &&
+                        (defaultTargetPlatform == TargetPlatform.macOS ||
+                            (defaultTargetPlatform == TargetPlatform.iOS &&
+                                MediaQuery.sizeOf(context).width >= 700)))
+                ? null
+                : !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+                    ? SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+                          child: LiquidGlassContainer(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 6,
+                            ),
+                            borderRadius: 40,
+                            blurSigma: 28,
+                            backgroundColor: isDark
+                                ? Colors.white.withValues(alpha: 0.09)
+                                : Colors.white.withValues(alpha: 0.62),
+                            borderColor: isDark
+                                ? const Color(0xFF2B394A)
+                                : const Color(0xFFD0D9E2),
+                            child: Row(
+                              children: [
+                                _buildNavItem(
+                                  0,
+                                  CupertinoIcons.house_fill,
+                                  AppStrings.navHome,
+                                  isDark,
+                                ),
+                                _buildNavItem(
+                                  1,
+                                  CupertinoIcons.ticket_fill,
+                                  AppStrings.navTickets,
+                                  isDark,
+                                ),
+                                _buildNavItem(
+                                  2,
+                                  CupertinoIcons.train_style_one,
+                                  AppStrings.navStations,
+                                  isDark,
+                                ),
+                                _buildNavItem(
+                                  3,
+                                  CupertinoIcons.map_fill,
+                                  AppStrings.navMap,
+                                  isDark,
+                                ),
+                                _buildNavItem(
+                                  4,
+                                  CupertinoIcons.gear_alt_fill,
+                                  AppStrings.navSettings,
+                                  isDark,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        borderRadius: 28,
-                        blurSigma: 20,
-                        backgroundColor: isDark
-                            ? const Color(0xFF161F2A).withValues(alpha: 0.90)
-                            : Colors.white.withValues(alpha: 0.88),
-                        borderColor: isDark
-                            ? const Color(0xFF2B394A)
-                            : const Color(0xFFD0D9E2),
-                        child: Row(
-                          children: [
-                            _buildNavItem(
-                              0,
-                              CupertinoIcons.house_fill,
-                              AppStrings.navHome,
-                              isDark,
-                            ),
-                            _buildNavItem(
-                              1,
-                              CupertinoIcons.ticket_fill,
-                              AppStrings.navTickets,
-                              isDark,
-                            ),
-                            _buildNavItem(
-                              2,
-                              CupertinoIcons.train_style_one,
-                              AppStrings.navStations,
-                              isDark,
-                            ),
-                            _buildNavItem(
-                              3,
-                              CupertinoIcons.map_fill,
-                              AppStrings.navMap,
-                              isDark,
-                            ),
-                            _buildNavItem(
-                              4,
-                              CupertinoIcons.gear_alt_fill,
-                              AppStrings.navSettings,
-                              isDark,
-                            ),
-                          ],
-                        ),
+                      )
+                    : NavigationBar(
+                        selectedIndex: _currentIndex,
+                        onDestinationSelected: (index) =>
+                            setState(() => _currentIndex = index),
+                        destinations: const [
+                          NavigationDestination(
+                            icon: Icon(Icons.home_outlined),
+                            selectedIcon: Icon(Icons.home),
+                            label: AppStrings.navHome,
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.confirmation_number_outlined),
+                            selectedIcon: Icon(Icons.confirmation_number),
+                            label: AppStrings.navTickets,
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.train_outlined),
+                            selectedIcon: Icon(Icons.train),
+                            label: AppStrings.navStations,
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.map_outlined),
+                            selectedIcon: Icon(Icons.map_rounded),
+                            label: AppStrings.navMap,
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.insights_outlined),
+                            selectedIcon: Icon(Icons.insights),
+                            label: AppStrings.navStats,
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.settings_outlined),
+                            selectedIcon: Icon(Icons.settings),
+                            label: AppStrings.navSettings,
+                          ),
+                        ],
                       ),
-                    ),
-                  )
-                : NavigationBar(
-                    selectedIndex: _currentIndex,
-                    onDestinationSelected: (index) =>
-                        setState(() => _currentIndex = index),
-                    destinations: const [
-                      NavigationDestination(
-                        icon: Icon(Icons.home_outlined),
-                        selectedIcon: Icon(Icons.home),
-                        label: AppStrings.navHome,
-                      ),
-                      NavigationDestination(
-                        icon: Icon(Icons.confirmation_number_outlined),
-                        selectedIcon: Icon(Icons.confirmation_number),
-                        label: AppStrings.navTickets,
-                      ),
-                      NavigationDestination(
-                        icon: Icon(Icons.train_outlined),
-                        selectedIcon: Icon(Icons.train),
-                        label: AppStrings.navStations,
-                      ),
-                      NavigationDestination(
-                        icon: Icon(Icons.map_outlined),
-                        selectedIcon: Icon(Icons.map_rounded),
-                        label: AppStrings.navMap,
-                      ),
-                      NavigationDestination(
-                        icon: Icon(Icons.settings_outlined),
-                        selectedIcon: Icon(Icons.settings),
-                        label: AppStrings.navSettings,
-                      ),
-                    ],
-                  ),
       ),
     );
   }
@@ -563,14 +586,21 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           onPressed: () => setState(() => _currentIndex = index),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
+            curve: Curves.easeOutCubic,
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 5),
             decoration: BoxDecoration(
               color: selected
-                  ? activeColor.withValues(alpha: isDark ? 0.24 : 0.12)
+                  ? Colors.white.withValues(alpha: isDark ? 0.16 : 0.48)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(21),
+              borderRadius: BorderRadius.circular(28),
+              border: selected
+                  ? Border.all(
+                      color: Colors.white.withValues(
+                        alpha: isDark ? 0.24 : 0.72,
+                      ),
+                    )
+                  : null,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,

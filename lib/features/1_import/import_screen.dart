@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/constants/adif_stations.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -10,6 +12,7 @@ import '../../core/theme/operator_themes.dart';
 import '../../core/widgets/glass_container.dart';
 import '../../core/widgets/station_picker_field.dart';
 import '../../models/ticket_model.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/adif_live_repository.dart';
 import '../../services/local_file_system.dart';
 import '../../services/pkpass_parser_service.dart';
@@ -17,7 +20,7 @@ import '../../services/pdf_ticket_parser_service.dart';
 import '../../services/ticket_repository.dart';
 import '../2_tickets/ticket_detail_sheet.dart';
 
-enum _AddTicketAction { pkpass, pdf, manual }
+enum _AddTicketAction { camera, gallery, file, manual }
 
 class ImportScreen extends StatefulWidget {
   final TicketRepository ticketRepository;
@@ -240,6 +243,7 @@ class _ImportScreenState extends State<ImportScreen> {
   }
 
   Future<void> _showAddTicketActions() async {
+    final l10n = AppLocalizations.of(context)!;
     final action = await showModalBottomSheet<_AddTicketAction>(
       context: context,
       isScrollControlled: true,
@@ -297,18 +301,26 @@ class _ImportScreenState extends State<ImportScreen> {
                     const SizedBox(height: 16),
                     _buildAddTicketActionTile(
                       sheetContext,
-                      icon: Icons.wallet_rounded,
-                      title: AppStrings.homeImportPkpass,
-                      description: AppStrings.homePkpassDescription,
-                      action: _AddTicketAction.pkpass,
+                      icon: Icons.qr_code_scanner,
+                      title: l10n.importScanCamera,
+                      description: 'Ler un código QR ou Aztec do billete.',
+                      action: _AddTicketAction.camera,
                     ),
                     const SizedBox(height: 10),
                     _buildAddTicketActionTile(
                       sheetContext,
-                      icon: Icons.picture_as_pdf_rounded,
-                      title: AppStrings.homeImportPdf,
-                      description: AppStrings.homePdfDescription,
-                      action: _AddTicketAction.pdf,
+                      icon: Icons.photo_library_outlined,
+                      title: l10n.importScanGallery,
+                      description: 'Ler un código gardado nas túas fotos.',
+                      action: _AddTicketAction.gallery,
+                    ),
+                    const SizedBox(height: 10),
+                    _buildAddTicketActionTile(
+                      sheetContext,
+                      icon: Icons.wallet_rounded,
+                      title: l10n.importFile,
+                      description: 'Engadir un billete desde Arquivos.',
+                      action: _AddTicketAction.file,
                     ),
                     const SizedBox(height: 10),
                     _buildAddTicketActionTile(
@@ -329,11 +341,14 @@ class _ImportScreenState extends State<ImportScreen> {
 
     if (!mounted || action == null) return;
     switch (action) {
-      case _AddTicketAction.pkpass:
-        await _pickPkpassFile();
+      case _AddTicketAction.camera:
+        await _scanWithCamera();
         break;
-      case _AddTicketAction.pdf:
-        await _pickPdfFile();
+      case _AddTicketAction.gallery:
+        await _scanFromGallery();
+        break;
+      case _AddTicketAction.file:
+        await _pickTicketFile();
         break;
       case _AddTicketAction.manual:
         await _showManualEntryModal();
@@ -376,11 +391,76 @@ class _ImportScreenState extends State<ImportScreen> {
     );
   }
 
-  Future<void> _pickPkpassFile() => _pickTicketFile(extension: 'pkpass');
+  bool _isRailPayload(String value) {
+    final payload = value.trim();
+    final url = RegExp(r'^https?://', caseSensitive: false).hasMatch(payload);
+    final officialPassLink = url &&
+        RegExp(
+          r'^https?://([^/]*\.)?(renfe\.com|iryo\.eu|ouigo\.com)(/|$)',
+          caseSensitive: false,
+        ).hasMatch(payload);
+    if (payload.length < 24 ||
+        RegExp(r'^(WIFI:|BEGIN:VCARD)', caseSensitive: false)
+            .hasMatch(payload) ||
+        (url && !officialPassLink)) {
+      return false;
+    }
+    final upper = payload.toUpperCase();
+    return upper.contains('#UT') ||
+        upper.startsWith('01') ||
+        upper.startsWith('02') ||
+        RegExp(r'7\d{12}').hasMatch(payload) ||
+        (RegExp(r'\b[A-Z0-9]{6}\b').hasMatch(upper) &&
+            RegExp(r'RENFE|IRYO|ILSA|OUIGO|ADIF|\bCP\b').hasMatch(upper)) ||
+        RegExp(r'RENFE|IRYO|ILSA|OUIGO|ADIF|\bCP\b').hasMatch(upper) ||
+        officialPassLink;
+  }
 
-  Future<void> _pickPdfFile() => _pickTicketFile(extension: 'pdf');
+  Future<void> _acceptScannedPayload(String? raw) async {
+    if (raw == null || raw.isEmpty) return;
+    if (!_isRailPayload(raw)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(AppLocalizations.of(context)!.importScanInvalid)),
+        );
+      }
+      return;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.importScanManual)),
+      );
+    }
+    await _showManualEntryModal();
+  }
 
-  Future<void> _pickTicketFile({required String extension}) async {
+  Future<void> _scanWithCamera() async {
+    final payload = await Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (_) => const _RailBarcodeScanner(),
+    ));
+    await _acceptScannedPayload(payload);
+  }
+
+  Future<void> _scanFromGallery() async {
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (image == null) return;
+    final controller = MobileScannerController();
+    try {
+      final capture = await controller.analyzeImage(image.path);
+      final values = capture?.barcodes
+              .map((barcode) => barcode.rawValue)
+              .whereType<String>()
+              .toList(growable: false) ??
+          const <String>[];
+      final raw = values.isEmpty ? null : values.first;
+      await _acceptScannedPayload(raw);
+    } finally {
+      await controller.dispose();
+    }
+  }
+
+  Future<void> _pickTicketFile() async {
     setState(() {
       _isLoading = true;
       _statusMessage = null;
@@ -388,30 +468,26 @@ class _ImportScreenState extends State<ImportScreen> {
     });
 
     try {
-      final result = extension == 'pkpass'
-          ? await FilePicker.platform.pickFiles(
-              type: FileType.any,
-              withData: true,
-            )
-          : await FilePicker.platform.pickFiles(
-              type: FileType.custom,
-              allowedExtensions: const ['pdf'],
-              withData: true,
-            );
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'pkpass'],
+        withData: true,
+      );
 
       if (result != null && result.files.isNotEmpty) {
         final file = result.files.first;
-        if (!file.name.toLowerCase().endsWith('.$extension')) {
-          final message = extension == 'pkpass'
-              ? AppStrings.importSelectPkpass
-              : AppStrings.importSelectPdf;
+        final extension = file.name.toLowerCase().split('.').last;
+        if (!const {'pdf', 'pkpass'}.contains(extension)) {
+          const message = AppStrings.importInvalidFormat;
           if (mounted) {
             setState(() {
               _statusMessage = message;
               _isError = true;
             });
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(message)),
+              const SnackBar(
+                content: Text(AppStrings.importInvalidFormat),
+              ),
             );
           }
           return;
@@ -822,6 +898,16 @@ class _ImportScreenState extends State<ImportScreen> {
                               );
                               return;
                             }
+                            if (!arrTime!.isAfter(depTime!)) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                      'A chegada debe ser posterior á saída.'),
+                                  backgroundColor: AppTheme.statusCancelled,
+                                ),
+                              );
+                              return;
+                            }
                             final origin = selectedOrigin!;
                             final dest = selectedDestination!;
                             final ticket = TicketModel(
@@ -922,7 +1008,7 @@ class _ImportScreenState extends State<ImportScreen> {
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             20,
-            12,
+            4,
             20,
             MediaQuery.of(context).padding.bottom + 140,
           ),
@@ -1422,4 +1508,40 @@ class _ImportScreenState extends State<ImportScreen> {
       ],
     );
   }
+}
+
+class _RailBarcodeScanner extends StatefulWidget {
+  const _RailBarcodeScanner();
+
+  @override
+  State<_RailBarcodeScanner> createState() => _RailBarcodeScannerState();
+}
+
+class _RailBarcodeScannerState extends State<_RailBarcodeScanner> {
+  final MobileScannerController _controller = MobileScannerController();
+  bool _didCapture = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Escanear billete')),
+        body: MobileScanner(
+          controller: _controller,
+          onDetect: (capture) {
+            if (_didCapture) return;
+            final values = capture.barcodes
+                .map((barcode) => barcode.rawValue)
+                .whereType<String>()
+                .toList(growable: false);
+            if (values.isEmpty) return;
+            _didCapture = true;
+            Navigator.of(context).pop(values.first);
+          },
+        ),
+      );
 }

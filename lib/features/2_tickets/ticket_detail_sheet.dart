@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:barcode_widget/barcode_widget.dart' hide BarcodeType;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart'
     show BarcodeCapture, BarcodeFormat, MobileScanner, MobileScannerController;
+import 'package:app_settings/app_settings.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/adif_stations.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -15,6 +19,8 @@ import '../../services/live_activity_service.dart';
 import '../../services/local_file_system.dart';
 import '../../services/pkpass_parser_service.dart';
 import '../../services/track_prediction_service.dart';
+import '../../services/apple_wallet_service.dart';
+import '../../l10n/app_localizations.dart';
 
 enum _BarcodeAction { scan, import, paste }
 
@@ -37,6 +43,13 @@ class TicketDetailSheet extends StatefulWidget {
 class _TicketDetailSheetState extends State<TicketDetailSheet> {
   bool _isActivityRunning = false;
   bool _isActivityLoading = false;
+
+  bool _supportsPlayRenfe(TicketModel ticket) {
+    final service = '${ticket.trainType} ${ticket.trainNumber}'.toUpperCase();
+    return service.contains('AVE') ||
+        service.contains('AVLO') ||
+        service.contains('ALVIA');
+  }
 
   Future<void> _copyText(String value) async {
     if (value.trim().isEmpty) return;
@@ -388,7 +401,7 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.getBackgroundColor(context),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.zero,
       ),
       padding: EdgeInsets.only(
         top: 12,
@@ -477,24 +490,14 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                               ),
                             ),
                             if (origin != originCode)
-                              Text(
-                                origin,
-                                maxLines: 2,
-                                softWrap: true,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: onSurfaceVariant,
-                                ),
-                              ),
+                              _StationMarquee(
+                                  text: origin, color: onSurfaceVariant),
                             const SizedBox(height: 6),
-                            Text(
-                              _formatTime(widget.ticket.departureTime),
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: onSurface,
-                              ),
-                            ),
+                            Text(_formatTime(widget.ticket.departureTime),
+                                style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: onSurface)),
                           ],
                         ),
                       ),
@@ -516,24 +519,16 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                               ),
                             ),
                             if (destination != destinationCode)
-                              Text(
-                                destination,
-                                maxLines: 2,
-                                softWrap: true,
-                                style: TextStyle(
-                                  fontSize: 14,
+                              _StationMarquee(
+                                  text: destination,
                                   color: onSurfaceVariant,
-                                ),
-                              ),
+                                  alignment: Alignment.centerRight),
                             const SizedBox(height: 6),
-                            Text(
-                              _formatTime(widget.ticket.arrivalTime),
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: onSurface,
-                              ),
-                            ),
+                            Text(_formatTime(widget.ticket.arrivalTime),
+                                style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: onSurface)),
                           ],
                         ),
                       ),
@@ -575,6 +570,15 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                               onSurfaceVariant,
                               highlight:
                                   arrival != AppStrings.ticketPlatformPending,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildInfoItem(
+                              'SERIE',
+                              widget.ticket.trainSeries ?? '—',
+                              onSurface,
+                              onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -756,9 +760,52 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
             ),
             const SizedBox(height: 16),
 
-            if (!kIsWeb &&
-                (defaultTargetPlatform == TargetPlatform.iOS ||
-                    defaultTargetPlatform == TargetPlatform.android)) ...[
+            if (widget.ticket.originalPkpassBase64 != null &&
+                !kIsWeb &&
+                defaultTargetPlatform == TargetPlatform.iOS)
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  try {
+                    await AppleWalletService.presentPass(Uint8List.fromList(
+                        base64Decode(widget.ticket.originalPkpassBase64!)));
+                  } catch (error) {
+                    if (mounted) {
+                      messenger.showSnackBar(
+                          SnackBar(content: Text(error.toString())));
+                    }
+                  }
+                },
+                icon: const Icon(Icons.wallet),
+                label: Text(AppLocalizations.of(context)!.walletAdd),
+              ),
+            if (widget.ticket.originalPkpassBase64 == null &&
+                !kIsWeb &&
+                defaultTargetPlatform == TargetPlatform.iOS)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(AppLocalizations.of(context)!.walletUnavailable,
+                    textAlign: TextAlign.center),
+              ),
+            if (_supportsPlayRenfe(widget.ticket) && !kIsWeb)
+              Column(children: [
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final portal = Uri.parse('http://playrenfe.renfe.com');
+                    if (!await launchUrl(portal,
+                        mode: LaunchMode.externalApplication)) {
+                      await AppSettings.openAppSettings(
+                          type: AppSettingsType.wifi);
+                    }
+                  },
+                  icon: const Icon(Icons.wifi),
+                  label: Text(AppLocalizations.of(context)!.wifiConnect),
+                ),
+                Text(AppLocalizations.of(context)!.wifiHelper,
+                    textAlign: TextAlign.center),
+              ]),
+
+            if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
               // Live Activity controls exist on iOS and Android only.
               GlassContainer(
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -897,4 +944,59 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
       ),
     );
   }
+}
+
+class _StationMarquee extends StatefulWidget {
+  final String text;
+  final Color color;
+  final Alignment alignment;
+  const _StationMarquee(
+      {required this.text,
+      required this.color,
+      this.alignment = Alignment.centerLeft});
+
+  @override
+  State<_StationMarquee> createState() => _StationMarqueeState();
+}
+
+class _StationMarqueeState extends State<_StationMarquee> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || !_controller.hasClients) return;
+      while (mounted &&
+          _controller.hasClients &&
+          _controller.position.maxScrollExtent > 0) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        if (!mounted || !_controller.hasClients) return;
+        await _controller.animateTo(_controller.position.maxScrollExtent,
+            duration: const Duration(seconds: 4), curve: Curves.linear);
+        await Future<void>.delayed(const Duration(seconds: 2));
+        if (!mounted || !_controller.hasClients) return;
+        await _controller.animateTo(0,
+            duration: const Duration(seconds: 4), curve: Curves.linear);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        controller: _controller,
+        scrollDirection: Axis.horizontal,
+        child: Align(
+            alignment: widget.alignment,
+            child: Text(widget.text,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(fontSize: 14, color: widget.color))),
+      );
 }

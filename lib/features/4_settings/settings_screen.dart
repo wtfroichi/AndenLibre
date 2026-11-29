@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../l10n/app_localizations.dart';
 
 import '../../core/constants/adif_stations.dart';
 import '../../core/constants/app_strings.dart';
@@ -40,6 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _ticketReminders;
   late bool _useNearestStation;
   late String _defaultStation;
+  late String _preferredLanguage;
   bool _isLocatingNearest = false;
 
   @override
@@ -50,6 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _ticketReminders = s.ticketRemindersEnabled;
     _useNearestStation = s.useNearestStation;
     _defaultStation = s.defaultStationCode;
+    _preferredLanguage = s.preferredLanguage;
     s.addListener(_syncSettingsFromService);
   }
 
@@ -67,6 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _ticketReminders = service.ticketRemindersEnabled;
       _useNearestStation = service.useNearestStation;
       _defaultStation = service.defaultStationCode;
+      _preferredLanguage = service.preferredLanguage;
     });
   }
 
@@ -106,6 +110,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _setPreferredLanguage(String? language) async {
+    if (language == null || language == _preferredLanguage) return;
+    setState(() => _preferredLanguage = language);
+    await widget.settingsService.updateSettings(preferredLanguage: language);
+    await widget.authSyncService.syncPreferredLanguage(language);
   }
 
   Future<void> _selectNearestStation() async {
@@ -170,7 +181,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
-        12,
+        4,
         20,
         MediaQuery.of(context).padding.bottom + 140,
       ),
@@ -178,6 +189,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildThemeChooser(context),
+          const SizedBox(height: 16),
+          _buildLanguageChooser(context),
           const SizedBox(height: 16),
           if (!kIsWeb &&
               (defaultTargetPlatform == TargetPlatform.iOS ||
@@ -220,10 +233,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
           _buildAccountCard(context),
           const SizedBox(height: 16),
-          if (!kIsWeb &&
-              (defaultTargetPlatform == TargetPlatform.iOS ||
-                  defaultTargetPlatform == TargetPlatform.android)) ...[
-            // Live Activities are available on iOS and Android.
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
             GlassContainer(
               padding: const EdgeInsets.all(18),
               borderRadius: 24,
@@ -512,6 +522,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLanguageChooser(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final options = <String, String>{
+      'system': l10n.languageSystem,
+      'gl': l10n.languageGalician,
+      'es': l10n.languageSpanish,
+      'ca': l10n.languageCatalan,
+      'eu': l10n.languageBasque,
+      'pt': l10n.languagePortuguese,
+    };
+    return GlassContainer(
+      padding: const EdgeInsets.all(18),
+      borderRadius: 24,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.languageTitle,
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: _preferredLanguage,
+            decoration: const InputDecoration(isDense: true),
+            items: options.entries
+                .map((entry) => DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ))
+                .toList(growable: false),
+            onChanged: _setPreferredLanguage,
           ),
         ],
       ),

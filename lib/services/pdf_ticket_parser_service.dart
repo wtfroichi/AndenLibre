@@ -8,7 +8,7 @@ import '../core/theme/operator_themes.dart';
 import '../models/ticket_model.dart';
 
 abstract final class PdfTicketParserService {
-  static const MethodChannel _channel = MethodChannel('es.andenlibre.app/pdf');
+  static const MethodChannel _channel = MethodChannel('com.rprieto.andenlibre/pdf');
   static final RegExp _timePattern = RegExp(r'\b(?:[01]?\d|2[0-3]):[0-5]\d\b');
   static final RegExp _datePattern = RegExp(
     r'\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b|\b(20\d{2})-(\d{2})-(\d{2})\b',

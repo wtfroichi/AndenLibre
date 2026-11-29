@@ -19,10 +19,19 @@
         ],
         "privacy": {
           "NSCameraUsageDescription": "AndénLibre precisa acceder á cámara para escanear o código de barras do billete.",
+          "NSPhotoLibraryUsageDescription": "AndénLibre precisa acceder ás fotos seleccionadas para importar códigos QR de billetes.",
           "NSLocationWhenInUseUsageDescription": "Usamos a túa localización durante a viaxe con seguimento activo para pechar a actividade ao chegar á estación de destino. As comprobacións fanse cada 15 minutos."
         }
       },
       "versions": [
+        {
+          "version": "1.1.0",
+          "buildVersion": "1",
+          "date": "2026-11-29",
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.1.0/AndenLibre-1.1.0-iOS-iPadOS-build3.ipa",
+          "size": 10533527,
+          "localizedDescription": "Nova implementación de Live Activities e backend de supabase."
+        },
         {
           "version": "1.0.3",
           "buildVersion": "3",

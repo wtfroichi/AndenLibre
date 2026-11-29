@@ -31,10 +31,11 @@ class PkpassParserService {
     final Map<String, dynamic> passJson =
         jsonDecode(contentString) as Map<String, dynamic>;
 
-    return _mapPassJsonToTicket(passJson);
+    return _mapPassJsonToTicket(passJson, bytes);
   }
 
-  static TicketModel _mapPassJsonToTicket(Map<String, dynamic> json) {
+  static TicketModel _mapPassJsonToTicket(
+      Map<String, dynamic> json, Uint8List originalBytes) {
     final passType = json['passTypeIdentifier']?.toString();
     final orgName = json['organizationName']?.toString();
     final description = json['description']?.toString();
@@ -99,6 +100,8 @@ class PkpassParserService {
             ['tren', 'train', 'trainnumber', 'numerotren', 'numtren']) ??
         _findValue(allFields, ['tren', 'train', 'trainnumber', 'numerotren']) ??
         '';
+    final trainSeries = _findValue(allFields,
+        ['serie', 'series', 'material', 'rollingstock', 'materialrodante']);
 
     final trainLabels = [
       ...secondaryFields,
@@ -222,6 +225,7 @@ class PkpassParserService {
       arrivalTime: arrivalTime,
       trainNumber: trainNumber,
       trainType: productRaw,
+      trainSeries: trainSeries,
       coach: coach,
       seat: seat,
       seatClass: seatClass,
@@ -229,6 +233,7 @@ class PkpassParserService {
       passengerName: passenger,
       bookingReference: localizer.toUpperCase(),
       barcode: barcode,
+      originalPkpassBase64: base64Encode(originalBytes),
     );
   }
 

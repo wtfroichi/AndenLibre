@@ -13,7 +13,7 @@ import 'google_wallet_jwt_parser.dart';
 
 class SharingService with WidgetsBindingObserver {
   static const MethodChannel _channel =
-      MethodChannel('es.andenlibre.app/sharing');
+      MethodChannel('com.rprieto.andenlibre/sharing');
 
   final TicketRepository ticketRepository;
   final void Function() onTicketImported;

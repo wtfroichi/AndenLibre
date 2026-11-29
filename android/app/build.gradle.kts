@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "es.andenlibre.app"
+    namespace = "com.rprieto.andenlibre"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "es.andenlibre.app"
+        applicationId = "com.rprieto.andenlibre"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -27,7 +27,7 @@ android {
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
         // Android requires a monotonically increasing code to upgrade 1.0.2+2.
-        versionCode = maxOf(flutter.versionCode, 3)
+        versionCode = maxOf(flutter.versionCode, 4)
         versionName = flutter.versionName
     }
 

@@ -3,13 +3,14 @@
 abstract final class AppStrings {
   // App General
   static const String appName = 'AndénLibre';
-  static const String appVersion = '1.0.3 (Build 3)';
+  static const String appVersion = '1.1.0 (Build 4)';
 
   // Bottom Navigation Bar
   static const String navHome = 'Inicio';
   static const String navTickets = 'Billetes';
   static const String navStations = 'Tempo real';
   static const String navMap = 'Mapa';
+  static const String navStats = 'Estatísticas';
   static const String navSettings = 'Axustes';
 
   // Tab 1: Import / Home
@@ -315,8 +316,7 @@ abstract final class AppStrings {
       'Recibe avisos 24 horas e 2 horas antes da saída. Precisan permiso para notificacións.';
   static const String settingsTicketRemindersPermissionDenied =
       'Non se concedeu permiso para as notificacións. Podes activalo nos axustes do dispositivo.';
-  static const String ticketReminderNotificationTitle =
-      'A túa viaxe achégase';
+  static const String ticketReminderNotificationTitle = 'A túa viaxe achégase';
 
   static String ticketReminderNotificationBody(
     String origin,

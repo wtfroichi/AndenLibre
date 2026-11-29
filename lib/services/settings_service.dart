@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'dart:ui' show Locale;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/adif_stations.dart';
 import '../core/theme/app_theme.dart';
@@ -10,6 +11,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyLiveActivities = 'settings_live_activities_enabled';
   static const String _keyAppTheme = 'settings_app_theme';
   static const String _keyTicketReminders = 'settings_ticket_reminders';
+  static const String _keyPreferredLanguage = 'settings_preferred_language';
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
@@ -24,6 +26,7 @@ class SettingsService extends ChangeNotifier {
   bool _useNearestStation = false;
   bool _liveActivitiesEnabled = true;
   bool _ticketRemindersEnabled = false;
+  String _preferredLanguage = 'system';
   String _appThemeId = AppTheme.defaultPaletteId;
 
   String get defaultStationCode => _defaultStationCode;
@@ -31,6 +34,9 @@ class SettingsService extends ChangeNotifier {
   bool get liveActivitiesEnabled => _liveActivitiesEnabled;
   bool get ticketRemindersEnabled => _ticketRemindersEnabled;
   String get appThemeId => _appThemeId;
+  String get preferredLanguage => _preferredLanguage;
+  Locale? get locale =>
+      _preferredLanguage == 'system' ? null : Locale(_preferredLanguage);
   bool get useLiveSupabase => true;
 
   Future<void> init() async {
@@ -42,6 +48,11 @@ class SettingsService extends ChangeNotifier {
       _useNearestStation = prefs.getBool(_keyNearestStation) ?? false;
       _liveActivitiesEnabled = prefs.getBool(_keyLiveActivities) ?? true;
       _ticketRemindersEnabled = prefs.getBool(_keyTicketReminders) ?? false;
+      _preferredLanguage = prefs.getString(_keyPreferredLanguage) ?? 'system';
+      if (!{'system', 'gl', 'es', 'ca', 'eu', 'pt'}
+          .contains(_preferredLanguage)) {
+        _preferredLanguage = 'system';
+      }
       final savedTheme = prefs.getString(_keyAppTheme);
       if (savedTheme != null &&
           AppTheme.palettes.any((palette) => palette.id == savedTheme)) {
@@ -61,6 +72,7 @@ class SettingsService extends ChangeNotifier {
     bool? liveActivitiesEnabled,
     bool? ticketRemindersEnabled,
     String? appThemeId,
+    String? preferredLanguage,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -88,6 +100,11 @@ class SettingsService extends ChangeNotifier {
         AppTheme.palettes.any((palette) => palette.id == appThemeId)) {
       _appThemeId = appThemeId;
       await prefs.setString(_keyAppTheme, _appThemeId);
+    }
+    if (preferredLanguage != null &&
+        {'system', 'gl', 'es', 'ca', 'eu', 'pt'}.contains(preferredLanguage)) {
+      _preferredLanguage = preferredLanguage;
+      await prefs.setString(_keyPreferredLanguage, preferredLanguage);
     }
 
     notifyListeners();
