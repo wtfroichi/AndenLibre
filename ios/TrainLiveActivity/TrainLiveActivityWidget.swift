@@ -10,13 +10,11 @@ private enum ActivityData {
     }
 
     static func string(_ key: String, context: ActivityViewContext<TrainActivityAttributes>) -> String {
-        UserDefaults(suiteName: context.state.appGroupId)?
-            .string(forKey: context.attributes.prefixedKey(key)) ?? "—"
+        context.state.payload[key] ?? "—"
     }
 
     static func number(_ key: String, context: ActivityViewContext<TrainActivityAttributes>) -> Double {
-        UserDefaults(suiteName: context.state.appGroupId)?
-            .double(forKey: context.attributes.prefixedKey(key)) ?? 0
+        Double(context.state.payload[key] ?? "") ?? 0
     }
 
     static func color(_ key: String, context: ActivityViewContext<TrainActivityAttributes>) -> Color {

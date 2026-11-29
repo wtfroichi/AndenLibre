@@ -21,6 +21,24 @@ struct LiveActivitiesAppAttributes: ActivityAttributes, Identifiable {
 
     public struct ContentState: Codable, Hashable {
         var appGroupId: String
+        var payload: [String: String]
+
+        init(appGroupId: String, payload: [String: Any]) {
+            self.appGroupId = appGroupId
+            self.payload = payload.mapValues { String(describing: $0) }
+        }
+
+        static func == (lhs: ContentState, rhs: ContentState) -> Bool {
+            lhs.appGroupId == rhs.appGroupId && lhs.payload == rhs.payload
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(appGroupId)
+            for key in payload.keys.sorted() {
+                hasher.combine(key)
+                hasher.combine(payload[key])
+            }
+        }
     }
 
     var id = UUID()

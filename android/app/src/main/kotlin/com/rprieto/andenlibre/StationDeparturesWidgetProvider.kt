@@ -49,14 +49,21 @@ class StationDeparturesWidgetProvider : AppWidgetProvider() {
                 val array = JSONArray(json)
                 val result = mutableListOf<RemoteDeparture>()
                 val formatter = SimpleDateFormat("HH:mm", Locale.UK)
-                val now = formatter.format(Date())
+                val nowTime = formatter.format(Date()).split(":").let {
+                    it[0].toInt() * 60 + it[1].toInt()
+                }
+                val timePattern = Regex("(\\d{1,2}):(\\d{2})")
                 for (index in 0 until array.length()) {
                     val item = array.optJSONObject(index) ?: continue
-                    val time = item.optString("scheduledTime")
-                    if (time.matches(Regex("^\\d{2}:\\d{2}$")) && time >= now) {
+                    val rawTime = item.optString("scheduledTime")
+                    val match = timePattern.find(rawTime) ?: continue
+                    val hour = match.groupValues[1].toIntOrNull() ?: continue
+                    val minute = match.groupValues[2].toIntOrNull() ?: continue
+                    val time = "%02d:%02d".format(Locale.UK, hour, minute)
+                    if (hour in 0..23 && minute in 0..59 && hour * 60 + minute >= nowTime) {
                         val operator = item.optString("operator", "ADIF")
                         val trainType = item.optString("trainType", "")
-                        val service = if (operator.equals("renfe", true) &&
+                        val service = if (operator.startsWith("renfe", true) &&
                             trainType.isNotBlank()
                         ) "RENFE $trainType" else operator.uppercase(Locale.ROOT)
                         val trainNumber = item.optString("trainNumber", "")

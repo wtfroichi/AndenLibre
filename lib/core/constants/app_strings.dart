@@ -10,7 +10,7 @@ abstract final class AppStrings {
   static const String navTickets = 'Billetes';
   static const String navStations = 'Tempo real';
   static const String navMap = 'Mapa';
-  static const String navStats = 'Estatísticas';
+  static const String navStats = 'Histórico';
   static const String navSettings = 'Axustes';
 
   // Tab 1: Import / Home

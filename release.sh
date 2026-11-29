@@ -14,6 +14,7 @@ BASE_VERSION="$VERSION"
 
 PUBSPEC_VERSION=$(sed -n 's/^version: *//p' pubspec.yaml | head -n 1)
 PUBSPEC_BASE=$(print -r -- "$PUBSPEC_VERSION" | sed 's/+.*//')
+BUILD_NUMBER=$(print -r -- "$PUBSPEC_VERSION" | sed 's/.*+//')
 if [[ "$PUBSPEC_BASE" != "$BASE_VERSION" ]]; then
   print -u2 "A versión de pubspec.yaml ($PUBSPEC_VERSION) non corresponde a $VERSION."
   exit 1
@@ -32,8 +33,9 @@ if ! git ls-remote origin HEAD >/dev/null 2>&1; then
   exit 1
 fi
 if gh release view "$VERSION" >/dev/null 2>&1; then
-  print -u2 "Xa existe a release $VERSION en GitHub."
-  exit 1
+  EXISTING_RELEASE=1
+else
+  EXISTING_RELEASE=0
 fi
 REMOTE_TAG_EXISTS=0
 if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
@@ -69,7 +71,7 @@ trap cleanup_release_dir EXIT
 
 WEB_ZIP="$RELEASE_DIR/AndenLibre-${VERSION}-Web.zip"
 ANDROID_APK="$RELEASE_DIR/AndenLibre-${VERSION}-Android.apk"
-IOS_IPA="$RELEASE_DIR/AndenLibre-${VERSION}-iOS-iPadOS.ipa"
+IOS_IPA="$RELEASE_DIR/AndenLibre-${VERSION}-iOS-iPadOS-build${BUILD_NUMBER}.ipa"
 MAC_ZIP="$RELEASE_DIR/AndenLibre-${VERSION}-macOS.zip"
 
 print "Compilando web…"
@@ -86,6 +88,33 @@ mkdir -p "$RELEASE_DIR/Payload"
 cp -R build/ios/iphoneos/Runner.app "$RELEASE_DIR/Payload/"
 (cd "$RELEASE_DIR" && zip -r -q "$IOS_IPA" Payload)
 
+python3 - "$VERSION" "$BUILD_NUMBER" "$IOS_IPA" <<'PY'
+import json
+import os
+import sys
+from datetime import date
+
+version, build_number, ipa_path = sys.argv[1:]
+source_path = "altstore/classic.json"
+with open(source_path, encoding="utf-8") as source_file:
+    source = json.load(source_file)
+
+app = next(app for app in source["apps"] if app["bundleIdentifier"] == "com.rprieto.andenlibre")
+entry = next(entry for entry in app["versions"] if entry["version"] == version)
+ipa_name = f"AndenLibre-{version}-iOS-iPadOS-build{build_number}.ipa"
+entry.update({
+    "buildVersion": build_number,
+    "date": date.today().isoformat(),
+    "downloadURL": f"https://github.com/wtfroichi/AndenLibre/releases/download/{version}/{ipa_name}",
+    "size": os.path.getsize(ipa_path),
+    "localizedDescription": f"AndénLibre {version} (build {build_number}): vidro refinado, histórico de viaxes, correccións dos widgets, idiomas e inicio de sesión."
+})
+
+with open(source_path, "w", encoding="utf-8") as source_file:
+    json.dump(source, source_file, ensure_ascii=False, indent=2)
+    source_file.write("\n")
+PY
+
 print "Compilando macOS…"
 flutter build macos --release --dart-define-from-file=.env.json
 MAC_APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
@@ -95,34 +124,8 @@ if [[ -z "$MAC_APP" ]]; then
 fi
 ditto -c -k --sequesterRsrc --keepParent "$MAC_APP" "$MAC_ZIP"
 
-git add \
-  .gitignore \
-  .env.template \
-  altstore/classic.json \
-  android/app/build.gradle.kts \
-  android/app/src/main/AndroidManifest.xml \
-  ios/Runner.xcodeproj/project.pbxproj \
-  ios/Runner/AppDelegate.swift \
-  ios/ShareExtension/ShareViewController.swift \
-  lib/core/constants/app_strings.dart \
-  lib/core/theme/app_theme.dart \
-  lib/features/4_settings/settings_screen.dart \
-  lib/main.dart \
-  lib/services/pkpass_parser_service.dart \
-  lib/services/settings_service.dart \
-  lib/services/sharing_service.dart \
-  lib/services/ticket_reminder_service.dart \
-  macos/Flutter/GeneratedPluginRegistrant.swift \
-  ios/Runner/Info.plist \
-  lib/features/1_import/import_screen.dart \
-  lib/features/2_tickets/ticket_detail_sheet.dart \
-  lib/features/2_tickets/tickets_screen.dart \
-  lib/models/ticket_model.dart \
-  lib/services/pdf_ticket_parser_service.dart \
-  pubspec.yaml \
-  pubspec.lock \
-  release.sh \
-  build/web
+git add -u
+git add altstore/classic.json build/web
 git diff --cached --check -- . ':(exclude)build/web/**'
 git commit -m "Release $VERSION: $NOTES"
 git push origin main
@@ -139,13 +142,23 @@ RELEASE_NOTES="## Novidades en $VERSION
 $NOTES
 
 Paquetes dispoñibles para Android, iOS/iPadOS, macOS e web. A aplicación iOS/iPadOS publícase sen asinar."
-gh release create "$VERSION" \
-  "$ANDROID_APK" \
-  "$IOS_IPA" \
-  "$MAC_ZIP" \
-  "$WEB_ZIP" \
-  --title "AndénLibre $VERSION" \
-  --notes "$RELEASE_NOTES"
+if [[ "$EXISTING_RELEASE" == "1" ]]; then
+  gh release upload "$VERSION" \
+    "$ANDROID_APK" \
+    "$IOS_IPA" \
+    "$MAC_ZIP" \
+    "$WEB_ZIP" \
+    --clobber
+  gh release edit "$VERSION" --title "AndénLibre $VERSION" --notes "$RELEASE_NOTES"
+else
+  gh release create "$VERSION" \
+    "$ANDROID_APK" \
+    "$IOS_IPA" \
+    "$MAC_ZIP" \
+    "$WEB_ZIP" \
+    --title "AndénLibre $VERSION" \
+    --notes "$RELEASE_NOTES"
+fi
 
 PUBLISHED=1
 print "Release $VERSION publicada correctamente."

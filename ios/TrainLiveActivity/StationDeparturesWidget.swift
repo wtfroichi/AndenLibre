@@ -21,9 +21,26 @@ private struct CachedDeparture: Decodable, Identifiable {
     }
 
     var stableID: String { payloadID ?? "\(scheduledTime)-\(trainNumber)" }
+    var clockTime: String? {
+        guard let range = scheduledTime.range(
+            of: #"\d{1,2}:\d{2}"#,
+            options: .regularExpression
+        ) else { return nil }
+        let value = String(scheduledTime[range])
+        let parts = value.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, parts[0] < 24, parts[1] < 60 else { return nil }
+        return String(format: "%02d:%02d", parts[0], parts[1])
+    }
+    var minutesAfterMidnight: Int? {
+        guard let clockTime else { return nil }
+        let parts = clockTime.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2 else { return nil }
+        return parts[0] * 60 + parts[1]
+    }
+    var displayTime: String { clockTime ?? scheduledTime }
     var serviceLabel: String {
         let service = trainType.trimmingCharacters(in: .whitespacesAndNewlines)
-        if `operator`.lowercased() == "renfe" {
+        if `operator`.lowercased().hasPrefix("renfe") {
             let clean = service.range(of: #"^\d+$"#, options: .regularExpression) == nil
             return clean && !service.isEmpty ? "RENFE \(service)" : "RENFE"
         }
@@ -80,11 +97,13 @@ private struct StationDeparturesProvider: TimelineProvider {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_GB")
         formatter.dateFormat = "HH:mm"
-        let currentClock = formatter.string(from: Date())
+        let currentParts = formatter.string(from: Date()).split(separator: ":").compactMap { Int($0) }
+        let currentMinutes = currentParts.count == 2
+            ? currentParts[0] * 60 + currentParts[1]
+            : 0
         let upcoming = decoded
-            .filter { $0.scheduledTime.range(of: #"^\d{2}:\d{2}$"#, options: .regularExpression) != nil }
-            .filter { $0.scheduledTime >= currentClock }
-            .sorted { $0.scheduledTime < $1.scheduledTime }
+            .filter { ($0.minutesAfterMidnight ?? -1) >= currentMinutes }
+            .sorted { ($0.minutesAfterMidnight ?? 0) < ($1.minutesAfterMidnight ?? 0) }
         return StationDeparturesEntry(
             date: Date(),
             stationCode: stationCode,
@@ -181,7 +200,7 @@ private struct StationDeparturesWidgetView: View {
         let destinationSize: CGFloat = isLarge ? 11 : 9
 
         HStack(spacing: rowSpacing) {
-            Text(departure.scheduledTime)
+                        Text(departure.displayTime)
                 .font(.system(size: timeSize, weight: .heavy, design: .rounded).monospacedDigit())
                 .foregroundStyle(.primary)
                 .fixedSize()

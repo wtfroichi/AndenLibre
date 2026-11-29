@@ -81,7 +81,8 @@ import PassKit
             NativeActivityStore.write(data, id: attributes.id, to: defaults)
             let content = ActivityContent(
               state: LiveActivitiesAppAttributes.ContentState(
-                appGroupId: NativeActivityStore.appGroup
+                appGroupId: NativeActivityStore.appGroup,
+                payload: data
               ),
               staleDate: nil
             )
@@ -100,13 +101,16 @@ import PassKit
               throw NativeActivityError.activityNotFound
             }
             guard let activity = Activity<LiveActivitiesAppAttributes>.activities
-              .first(where: { $0.id == activityId }) else {
+              .first(where: { $0.id.lowercased() == activityId.lowercased() }) else {
               let attributes = LiveActivitiesAppAttributes()
               NativeActivityStore.write(data, id: attributes.id, to: defaults)
               let activity = try Activity<LiveActivitiesAppAttributes>.request(
                 attributes: attributes,
                 content: ActivityContent(
-                  state: LiveActivitiesAppAttributes.ContentState(appGroupId: NativeActivityStore.appGroup),
+                  state: LiveActivitiesAppAttributes.ContentState(
+                    appGroupId: NativeActivityStore.appGroup,
+                    payload: data
+                  ),
                   staleDate: nil
                 ),
                 pushType: nil
@@ -117,7 +121,8 @@ import PassKit
             NativeActivityStore.write(data, id: activity.attributes.id, to: defaults)
             await activity.update(ActivityContent(
               state: LiveActivitiesAppAttributes.ContentState(
-                appGroupId: NativeActivityStore.appGroup
+                appGroupId: NativeActivityStore.appGroup,
+                payload: data
               ),
               staleDate: nil
             ))
@@ -125,7 +130,7 @@ import PassKit
           case "end":
             guard let activityId = call.arguments as? String,
                   let activity = Activity<LiveActivitiesAppAttributes>.activities
-                    .first(where: { $0.id == activityId }) else {
+                    .first(where: { $0.id.lowercased() == activityId.lowercased() }) else {
               throw NativeActivityError.activityNotFound
             }
             await activity.end(nil, dismissalPolicy: .immediate)
@@ -287,9 +292,23 @@ struct LiveActivitiesAppAttributes: ActivityAttributes, Identifiable {
 
   struct ContentState: Codable, Hashable {
     var appGroupId: String
+    var payload: [String: String]
 
-    init(appGroupId: String) {
+    init(appGroupId: String, payload: [String: Any]) {
       self.appGroupId = appGroupId
+      self.payload = payload.mapValues { String(describing: $0) }
+    }
+
+    static func == (lhs: ContentState, rhs: ContentState) -> Bool {
+      lhs.appGroupId == rhs.appGroupId && lhs.payload == rhs.payload
+    }
+
+    func hash(into hasher: inout Hasher) {
+      hasher.combine(appGroupId)
+      for key in payload.keys.sorted() {
+        hasher.combine(key)
+        hasher.combine(payload[key])
+      }
     }
   }
 

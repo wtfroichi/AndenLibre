@@ -26,11 +26,11 @@
       "versions": [
         {
           "version": "1.1.0",
-          "buildVersion": "4",
+          "buildVersion": "5",
           "date": "2026-11-29",
-          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.1.0/AndenLibre-1.1.0-iOS-iPadOS-build4-fixed.ipa",
-          "size": 10988778,
-          "localizedDescription": "AndénLibre 1.1.0 (build 4): idiomas, importación de billetes, sincronización e melloras en Wallet e Live Activities."
+          "downloadURL": "https://github.com/wtfroichi/AndenLibre/releases/download/1.1.0/AndenLibre-1.1.0-iOS-iPadOS-build5.ipa",
+          "size": 10980191,
+          "localizedDescription": "AndénLibre 1.1.0 (build 5): vidro refinado, histórico de viaxes, correccións dos widgets, idiomas e inicio de sesión."
         },
         {
           "version": "1.0.3",

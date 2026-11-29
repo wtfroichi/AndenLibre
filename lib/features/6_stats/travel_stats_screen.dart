@@ -1,20 +1,30 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/station_coordinates.dart';
-import '../../core/theme/operator_themes.dart';
-import '../../core/widgets/liquid_glass_container.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/glass_container.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ticket_model.dart';
 import '../../services/ticket_repository.dart';
 
-class TravelStatsScreen extends StatelessWidget {
+class TravelHistorySection extends StatefulWidget {
   final TicketRepository repository;
+  final ValueChanged<TicketModel> onOpenTicket;
 
-  const TravelStatsScreen({super.key, required this.repository});
+  const TravelHistorySection({
+    super.key,
+    required this.repository,
+    required this.onOpenTicket,
+  });
+
+  @override
+  State<TravelHistorySection> createState() => _TravelHistorySectionState();
+}
+
+class _TravelHistorySectionState extends State<TravelHistorySection> {
+  bool _expanded = false;
 
   double _distance(TicketModel ticket) {
     final from = stationCoordinatesByCode[ticket.originCode];
@@ -33,129 +43,98 @@ class TravelStatsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+
     return ValueListenableBuilder<List<TicketModel>>(
-      valueListenable: repository.ticketsListenable,
-      builder: (context, tickets, _) {
+      valueListenable: widget.repository.ticketsListenable,
+      builder: (context, allTickets, _) {
+        final now = DateTime.now();
+        final past = allTickets
+            .where((ticket) => ticket.arrivalTime.isBefore(now))
+            .toList()
+          ..sort((a, b) => b.departureTime.compareTo(a.departureTime));
         final km =
-            tickets.fold<double>(0, (sum, ticket) => sum + _distance(ticket));
-        final minutes = tickets.fold<int>(
+            past.fold<double>(0, (sum, ticket) => sum + _distance(ticket));
+        final minutes = past.fold<int>(
             0, (sum, ticket) => sum + ticket.travelDuration.inMinutes);
-        final stations = tickets
+        final stations = past
             .expand((ticket) => [ticket.originCode, ticket.destinationCode])
             .where((code) => code.isNotEmpty)
             .toSet();
-        final routes = <String, int>{};
-        for (final ticket in tickets) {
-          final key = '${ticket.origin} → ${ticket.destination}';
-          routes[key] = (routes[key] ?? 0) + 1;
-        }
-        final points = <List<LatLng>>[];
-        for (final ticket in tickets) {
-          final from = stationCoordinatesByCode[ticket.originCode];
-          final to = stationCoordinatesByCode[ticket.destinationCode];
-          if (from != null && to != null) {
-            points.add([
-              LatLng(from.latitude, from.longitude),
-              LatLng(to.latitude, to.longitude)
-            ]);
-          }
-        }
-        final markers = <Marker>[];
-        for (final route in points) {
-          for (final point in route) {
-            if (!markers.any((marker) => marker.point == point)) {
-              markers.add(Marker(
-                  point: point,
-                  width: 12,
-                  height: 12,
-                  child: const Icon(Icons.circle,
-                      size: 9, color: Color(0xFF009B77))));
-            }
-          }
-        }
-        return SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+
+        return GlassContainer(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          borderRadius: 20,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.statsTitle,
-                  style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 14),
-              Wrap(spacing: 10, runSpacing: 10, children: [
-                _metric(context, l10n.statsTrips, '${tickets.length}'),
-                _metric(context, l10n.statsDistance, '${km.round()} km'),
-                _metric(context, l10n.statsHours,
-                    '${minutes ~/ 60}h ${minutes % 60}m'),
-                _metric(context, l10n.statsStations, '${stations.length}'),
-              ]),
-              const SizedBox(height: 14),
-              if (points.isNotEmpty)
-                SizedBox(
-                  height: 210,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: FlutterMap(
-                      options: const MapOptions(
-                          initialCenter: LatLng(40.2, -3.7), initialZoom: 4.5),
-                      children: [
-                        TileLayer(
-                            urlTemplate:
-                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                            userAgentPackageName: 'com.rprieto.andenlibre'),
-                        PolylineLayer(polylines: [
-                          for (final route in points)
-                            Polyline(
-                                points: route,
-                                color: const Color(0xFF009B77),
-                                strokeWidth: 3)
-                        ]),
-                        MarkerLayer(markers: markers),
-                      ],
-                    ),
+              InkWell(
+                onTap: () => setState(() => _expanded = !_expanded),
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.history, color: AppTheme.adifTeal),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(l10n.statsTitle,
+                                style: textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700)),
+                            Text('${past.length} · ${l10n.statsTrips}',
+                                style: textTheme.bodySmall
+                                    ?.copyWith(color: secondary)),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        _expanded ? Icons.expand_less : Icons.expand_more,
+                        color: secondary,
+                      ),
+                    ],
                   ),
                 ),
-              const SizedBox(height: 14),
-              LiquidGlassContainer(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.statsRoutes,
-                          style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      for (final entry in (routes.entries.toList()
-                            ..sort((a, b) => b.value.compareTo(a.value)))
-                          .take(5))
-                        Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 5),
-                            child: Row(children: [
-                              Expanded(child: Text(entry.key)),
-                              Text('${entry.value}')
-                            ]))
-                    ]),
               ),
-              const SizedBox(height: 12),
-              LiquidGlassContainer(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Servizos',
-                          style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      for (final entry in _operators(tickets).entries)
-                        Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 5),
-                            child: Row(children: [
-                              Icon(Icons.train,
-                                  color: OperatorThemes
-                                      .registry[entry.key]?.primary),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(entry.key.name)),
-                              Text('${entry.value}')
-                            ]))
-                    ]),
-              ),
+              if (_expanded) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _metric(context, l10n.statsDistance, '${km.round()} km'),
+                    _metric(context, l10n.statsHours,
+                        '${minutes ~/ 60}h ${minutes % 60}m'),
+                    _metric(context, l10n.statsStations, '${stations.length}'),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (past.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(l10n.historyEmpty,
+                        style:
+                            textTheme.bodyMedium?.copyWith(color: secondary)),
+                  )
+                else
+                  for (final ticket in past.take(5))
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text('${ticket.origin} → ${ticket.destination}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: onSurface)),
+                      subtitle: Text(_dateLabel(ticket.departureTime),
+                          style: TextStyle(color: secondary)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => widget.onOpenTicket(ticket),
+                    ),
+              ],
             ],
           ),
         );
@@ -163,28 +142,19 @@ class TravelStatsScreen extends StatelessWidget {
     );
   }
 
-  Map<RailOperator, int> _operators(List<TicketModel> tickets) {
-    final result = <RailOperator, int>{};
-    for (final ticket in tickets) {
-      result[ticket.operator] = (result[ticket.operator] ?? 0) + 1;
-    }
-    return result;
-  }
-
-  Widget _metric(BuildContext context, String label, String value) => SizedBox(
-        width: (MediaQuery.sizeOf(context).width - 42) / 2,
-        child: LiquidGlassContainer(
-          padding: const EdgeInsets.all(14),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(value,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(label, style: Theme.of(context).textTheme.bodySmall),
-          ]),
+  Widget _metric(BuildContext context, String label, String value) => Container(
+        constraints: const BoxConstraints(minWidth: 82),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.42),
+          borderRadius: BorderRadius.circular(12),
         ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value, style: Theme.of(context).textTheme.titleSmall),
+          Text(label, style: Theme.of(context).textTheme.labelSmall),
+        ]),
       );
+
+  String _dateLabel(DateTime value) =>
+      '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 }

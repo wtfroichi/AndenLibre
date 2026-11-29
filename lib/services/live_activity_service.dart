@@ -1,4 +1,3 @@
-import 'package:live_activities/live_activities.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,8 +21,6 @@ class LiveActivityService {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  static const String _appGroupId = 'group.com.rprieto.andenlibre';
-  final LiveActivities _liveActivities = LiveActivities();
   static const MethodChannel _androidChannel =
       MethodChannel('com.rprieto.andenlibre/live_activity');
   static const MethodChannel _iosNativeChannel =
@@ -34,7 +31,6 @@ class LiveActivityService {
   static const String _autoSuppressedTicketIdKey =
       'live_activity_auto_suppressed_ticket_id';
   bool _isInitialized = false;
-  bool _useNativeFallbackOnly = false;
   Future<void>? _initialization;
   String? _activeActivityId;
   String? _activeTicketId;
@@ -109,13 +105,9 @@ class LiveActivityService {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       _isInitialized = true;
     } else {
-      try {
-        await _liveActivities.init(appGroupId: _appGroupId);
-        _isInitialized = true;
-      } catch (_) {
-        _useNativeFallbackOnly = true;
-        _isInitialized = true;
-      }
+      // Use the app's native channel so the app and widget extension share the
+      // exact ActivityAttributes type and App Group payload contract.
+      _isInitialized = true;
     }
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -126,11 +118,8 @@ class LiveActivityService {
         _activeActivityId = storedId;
         _activeTicketId = ticketId;
       } else {
-        final activities = await _liveActivities.getAllActivitiesIds();
-        if (activities.contains(storedId)) {
-          _activeActivityId = storedId;
-          _activeTicketId = ticketId;
-        }
+        _activeActivityId = _normalizeActivityId(storedId);
+        _activeTicketId = ticketId;
       }
     } catch (_) {}
   }
@@ -209,61 +198,7 @@ class LiveActivityService {
       'statusText': _nonEmpty(AppStrings.stationStatusOnTime),
     };
 
-    if (_useNativeFallbackOnly) {
-      return _startOrUpdateNativeActivity(activityData);
-    }
-    final bool enabled;
-    try {
-      enabled = await _liveActivities.areActivitiesEnabled();
-    } catch (_) {
-      return _startOrUpdateNativeActivity(activityData);
-    }
-    if (!enabled) {
-      throw const LiveActivityException(
-          AppStrings.liveActivityPermissionDisabled);
-    }
-
-    try {
-      final id = _activeActivityId;
-      if (id != null) {
-        try {
-          await _liveActivities.updateActivity(id, activityData);
-        } catch (_) {
-          final newId = await _iosNativeChannel.invokeMethod<String>('update', {
-            'activityId': id,
-            'data': activityData,
-          });
-          if (newId != null && newId != id) {
-            await _rememberActivity(newId, ticket.id);
-            return newId;
-          }
-        }
-        await _rememberActivity(id, ticket.id);
-        return id;
-      }
-
-      String? activityId;
-      try {
-        activityId = await _liveActivities.createActivity(activityData);
-      } catch (_) {
-        activityId = await _iosNativeChannel.invokeMethod<String>(
-          'start',
-          activityData,
-        );
-      }
-      if (activityId == null) {
-        throw const LiveActivityException(AppStrings.liveActivitySetupError);
-      }
-      final normalizedActivityId = _normalizeActivityId(activityId);
-      await _rememberActivity(normalizedActivityId, ticket.id);
-      return normalizedActivityId;
-    } on LiveActivityException {
-      rethrow;
-    } catch (error) {
-      throw LiveActivityException(
-        '${AppStrings.liveActivitySetupError} (${_nativeErrorDetail(error)})',
-      );
-    }
+    return _startOrUpdateNativeActivity(activityData);
   }
 
   Future<void> endActivity([String? activityId]) async {
@@ -286,11 +221,7 @@ class LiveActivityService {
     }
     try {
       final normalizedId = _normalizeActivityId(id);
-      try {
-        await _liveActivities.endActivity(normalizedId);
-      } catch (_) {
-        await _iosNativeChannel.invokeMethod<void>('end', normalizedId);
-      }
+      await _iosNativeChannel.invokeMethod<void>('end', normalizedId);
       if (_activeActivityId == normalizedId) await _forgetActivity();
     } catch (error) {
       throw LiveActivityException(

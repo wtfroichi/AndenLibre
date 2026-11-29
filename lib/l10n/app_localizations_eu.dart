@@ -12,6 +12,109 @@ class AppLocalizationsEu extends AppLocalizations {
   String get languageTitle => 'Aplikazioaren hizkuntza';
 
   @override
+  String get navHome => 'Hasiera';
+
+  @override
+  String get navTickets => 'Txartelak';
+
+  @override
+  String get navStations => 'Zuzenean';
+
+  @override
+  String get navMap => 'Mapa';
+
+  @override
+  String get navSettings => 'Ezarpenak';
+
+  @override
+  String get titleImport => 'Txartela inportatu';
+
+  @override
+  String get titleTickets => 'Nire bidaiak';
+
+  @override
+  String get titleStations => 'Zuzenean';
+
+  @override
+  String get titleMap => 'Mapa';
+
+  @override
+  String get titleSettings => 'Ezarpenak';
+
+  @override
+  String get homeGreeting => 'Kaixo, nora zoaz gaur?';
+
+  @override
+  String get homeWelcome => 'Ongi etorri AndénLibre-ra';
+
+  @override
+  String get homeUpcomingTrip => 'Hurrengo bidaia';
+
+  @override
+  String get homeDepartureIn => 'Irteera:';
+
+  @override
+  String get homeAddTicket => 'Txartela gehitu';
+
+  @override
+  String get homeAddTicketHint => 'Aukeratu txartela gehitzeko modua.';
+
+  @override
+  String get ticketsUpcoming => 'Datozen bidaiak';
+
+  @override
+  String get ticketsPast => 'Iraganeko bidaiak';
+
+  @override
+  String get ticketsAllDates => 'Data guztiak';
+
+  @override
+  String get ticketsThisMonth => 'Hilabete honetan';
+
+  @override
+  String get ticketsChooseDate => 'Data aukeratu';
+
+  @override
+  String get ticketsEmpty => 'Oraindik ez duzu txartelik';
+
+  @override
+  String get ticketsEmptySub => 'Gehitu txartel bat beti eskura izateko.';
+
+  @override
+  String get ticketsNoFilteredTrips => 'Ez dago bidaiarik iragazki honetarako.';
+
+  @override
+  String get settingsThemeTitle => 'Aplikazioaren gaia';
+
+  @override
+  String get settingsThemeDescription =>
+      'Aukeratu aplikazioaren itxura orokorra.';
+
+  @override
+  String get settingsTicketReminders => 'Txartelen oroigarriak';
+
+  @override
+  String get settingsLiveActivities => 'Zuzeneko jarduerak';
+
+  @override
+  String get settingsDefaultStation => 'Geltoki lehenetsia';
+
+  @override
+  String get settingsRealtimeSources => 'Zuzeneko datuen iturriak';
+
+  @override
+  String get accountSyncTitle => 'Kontuaren sinkronizazioa';
+
+  @override
+  String get accountSignInOrCreate => 'Hasi saioa edo sortu kontua';
+
+  @override
+  String get accountSyncNow => 'Sinkronizatu orain';
+
+  @override
+  String get accountSignOut => 'Itxi saioa';
+
+  @override
   String get languageSystem => 'Jarraitu sistemaren hizkuntza';
 
   @override
@@ -61,7 +164,10 @@ class AppLocalizationsEu extends AppLocalizations {
       'Konektatu PlayRenfe edo RENFE sarera eta ireki sarbide-ataria.';
 
   @override
-  String get statsTitle => 'Nire bidaiak';
+  String get statsTitle => 'Bidaien historia';
+
+  @override
+  String get historyEmpty => 'Oraindik ez duzu iraganeko bidaiarik.';
 
   @override
   String get statsTrips => 'Bidaiak';

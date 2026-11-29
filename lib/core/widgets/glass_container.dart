@@ -25,7 +25,7 @@ class GlassContainer extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.margin,
     this.borderRadius = 24,
-    this.blurSigma = 28.0,
+    this.blurSigma = 18.0,
     this.backgroundColor,
     this.borderColor,
     this.glowColor,

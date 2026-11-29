@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/glass_container.dart';
 import '../../models/ticket_model.dart';
 import '../../services/ticket_repository.dart';
+import '../../l10n/app_localizations.dart';
 import 'ticket_card.dart';
 import 'ticket_detail_sheet.dart';
 
@@ -99,6 +99,7 @@ class TicketsScreenState extends State<TicketsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
     final onSurfaceVariant = theme.colorScheme.onSurfaceVariant;
@@ -136,7 +137,7 @@ class TicketsScreenState extends State<TicketsScreen> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              AppStrings.ticketsEmpty,
+                              l10n.ticketsEmpty,
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.bold,
@@ -145,7 +146,7 @@ class TicketsScreenState extends State<TicketsScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              AppStrings.ticketsEmptySub,
+                              l10n.ticketsEmptySub,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13,
@@ -159,7 +160,7 @@ class TicketsScreenState extends State<TicketsScreen> {
                   : visible.isEmpty
                       ? Center(
                           child: Text(
-                            AppStrings.ticketsNoFilteredTrips,
+                            l10n.ticketsNoFilteredTrips,
                             style: TextStyle(color: onSurfaceVariant),
                           ),
                         )
@@ -193,8 +194,10 @@ class TicketsScreenState extends State<TicketsScreen> {
       ),
       child: Row(
         children: [
-          _periodButton(_TripPeriod.upcoming, AppStrings.ticketsUpcoming),
-          _periodButton(_TripPeriod.past, AppStrings.ticketsPast),
+          _periodButton(_TripPeriod.upcoming,
+              AppLocalizations.of(context)!.ticketsUpcoming),
+          _periodButton(
+              _TripPeriod.past, AppLocalizations.of(context)!.ticketsPast),
         ],
       ),
     );
@@ -232,13 +235,13 @@ class TicketsScreenState extends State<TicketsScreen> {
     return Row(
       children: [
         _dateChip(
-          AppStrings.ticketsAllDates,
+          AppLocalizations.of(context)!.ticketsAllDates,
           _dateFilter == _DateFilter.all,
           () => setState(() => _dateFilter = _DateFilter.all),
         ),
         const SizedBox(width: 8),
         _dateChip(
-          AppStrings.ticketsThisMonth,
+          AppLocalizations.of(context)!.ticketsThisMonth,
           _dateFilter == _DateFilter.thisMonth,
           () => setState(() => _dateFilter = _DateFilter.thisMonth),
         ),
@@ -246,7 +249,7 @@ class TicketsScreenState extends State<TicketsScreen> {
         Expanded(
           child: _dateChip(
             _selectedDate == null
-                ? AppStrings.ticketsChooseDate
+                ? AppLocalizations.of(context)!.ticketsChooseDate
                 : '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}',
             _dateFilter == _DateFilter.selectedDay,
             _selectDate,

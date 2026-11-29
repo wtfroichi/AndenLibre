@@ -110,6 +110,210 @@ abstract class AppLocalizations {
   /// **'Idioma da aplicación'**
   String get languageTitle;
 
+  /// No description provided for @navHome.
+  ///
+  /// In gl, this message translates to:
+  /// **'Inicio'**
+  String get navHome;
+
+  /// No description provided for @navTickets.
+  ///
+  /// In gl, this message translates to:
+  /// **'Billetes'**
+  String get navTickets;
+
+  /// No description provided for @navStations.
+  ///
+  /// In gl, this message translates to:
+  /// **'Tempo real'**
+  String get navStations;
+
+  /// No description provided for @navMap.
+  ///
+  /// In gl, this message translates to:
+  /// **'Mapa'**
+  String get navMap;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In gl, this message translates to:
+  /// **'Axustes'**
+  String get navSettings;
+
+  /// No description provided for @titleImport.
+  ///
+  /// In gl, this message translates to:
+  /// **'Importar billete'**
+  String get titleImport;
+
+  /// No description provided for @titleTickets.
+  ///
+  /// In gl, this message translates to:
+  /// **'As miñas viaxes'**
+  String get titleTickets;
+
+  /// No description provided for @titleStations.
+  ///
+  /// In gl, this message translates to:
+  /// **'Tempo real'**
+  String get titleStations;
+
+  /// No description provided for @titleMap.
+  ///
+  /// In gl, this message translates to:
+  /// **'Mapa'**
+  String get titleMap;
+
+  /// No description provided for @titleSettings.
+  ///
+  /// In gl, this message translates to:
+  /// **'Axustes'**
+  String get titleSettings;
+
+  /// No description provided for @homeGreeting.
+  ///
+  /// In gl, this message translates to:
+  /// **'Ola, onde viaxas hoxe?'**
+  String get homeGreeting;
+
+  /// No description provided for @homeWelcome.
+  ///
+  /// In gl, this message translates to:
+  /// **'Benvido a AndénLibre'**
+  String get homeWelcome;
+
+  /// No description provided for @homeUpcomingTrip.
+  ///
+  /// In gl, this message translates to:
+  /// **'A túa próxima viaxe'**
+  String get homeUpcomingTrip;
+
+  /// No description provided for @homeDepartureIn.
+  ///
+  /// In gl, this message translates to:
+  /// **'Saída en'**
+  String get homeDepartureIn;
+
+  /// No description provided for @homeAddTicket.
+  ///
+  /// In gl, this message translates to:
+  /// **'Engadir billete'**
+  String get homeAddTicket;
+
+  /// No description provided for @homeAddTicketHint.
+  ///
+  /// In gl, this message translates to:
+  /// **'Escolle como queres engadir o billete.'**
+  String get homeAddTicketHint;
+
+  /// No description provided for @ticketsUpcoming.
+  ///
+  /// In gl, this message translates to:
+  /// **'Viaxes vindeiras'**
+  String get ticketsUpcoming;
+
+  /// No description provided for @ticketsPast.
+  ///
+  /// In gl, this message translates to:
+  /// **'Viaxes pasadas'**
+  String get ticketsPast;
+
+  /// No description provided for @ticketsAllDates.
+  ///
+  /// In gl, this message translates to:
+  /// **'Todas as datas'**
+  String get ticketsAllDates;
+
+  /// No description provided for @ticketsThisMonth.
+  ///
+  /// In gl, this message translates to:
+  /// **'Este mes'**
+  String get ticketsThisMonth;
+
+  /// No description provided for @ticketsChooseDate.
+  ///
+  /// In gl, this message translates to:
+  /// **'Escoller data'**
+  String get ticketsChooseDate;
+
+  /// No description provided for @ticketsEmpty.
+  ///
+  /// In gl, this message translates to:
+  /// **'Aínda non tes billetes'**
+  String get ticketsEmpty;
+
+  /// No description provided for @ticketsEmptySub.
+  ///
+  /// In gl, this message translates to:
+  /// **'Engade un billete para telo sempre a man.'**
+  String get ticketsEmptySub;
+
+  /// No description provided for @ticketsNoFilteredTrips.
+  ///
+  /// In gl, this message translates to:
+  /// **'Non hai viaxes para este filtro.'**
+  String get ticketsNoFilteredTrips;
+
+  /// No description provided for @settingsThemeTitle.
+  ///
+  /// In gl, this message translates to:
+  /// **'Tema da aplicación'**
+  String get settingsThemeTitle;
+
+  /// No description provided for @settingsThemeDescription.
+  ///
+  /// In gl, this message translates to:
+  /// **'Escolle o aspecto global da aplicación.'**
+  String get settingsThemeDescription;
+
+  /// No description provided for @settingsTicketReminders.
+  ///
+  /// In gl, this message translates to:
+  /// **'Recordatorios dos billetes'**
+  String get settingsTicketReminders;
+
+  /// No description provided for @settingsLiveActivities.
+  ///
+  /// In gl, this message translates to:
+  /// **'Actividades en directo'**
+  String get settingsLiveActivities;
+
+  /// No description provided for @settingsDefaultStation.
+  ///
+  /// In gl, this message translates to:
+  /// **'Estación predeterminada'**
+  String get settingsDefaultStation;
+
+  /// No description provided for @settingsRealtimeSources.
+  ///
+  /// In gl, this message translates to:
+  /// **'Fontes de datos en tempo real'**
+  String get settingsRealtimeSources;
+
+  /// No description provided for @accountSyncTitle.
+  ///
+  /// In gl, this message translates to:
+  /// **'Sincronización da conta'**
+  String get accountSyncTitle;
+
+  /// No description provided for @accountSignInOrCreate.
+  ///
+  /// In gl, this message translates to:
+  /// **'Iniciar sesión ou crear conta'**
+  String get accountSignInOrCreate;
+
+  /// No description provided for @accountSyncNow.
+  ///
+  /// In gl, this message translates to:
+  /// **'Sincronizar agora'**
+  String get accountSyncNow;
+
+  /// No description provided for @accountSignOut.
+  ///
+  /// In gl, this message translates to:
+  /// **'Pechar sesión'**
+  String get accountSignOut;
+
   /// No description provided for @languageSystem.
   ///
   /// In gl, this message translates to:
@@ -203,8 +407,14 @@ abstract class AppLocalizations {
   /// No description provided for @statsTitle.
   ///
   /// In gl, this message translates to:
-  /// **'As miñas viaxes'**
+  /// **'Histórico'**
   String get statsTitle;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In gl, this message translates to:
+  /// **'Aínda non tes viaxes pasadas.'**
+  String get historyEmpty;
 
   /// No description provided for @statsTrips.
   ///

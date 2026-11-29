@@ -11,7 +11,7 @@ PRODUCT_NAME = AndenLibre
 PRODUCT_BUNDLE_IDENTIFIER = com.rprieto.andenlibre
 DEVELOPMENT_TEAM = UF7GY8GTP9
 MARKETING_VERSION = 1.1.0
-CURRENT_PROJECT_VERSION = 4
+CURRENT_PROJECT_VERSION = 5
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.rprieto. All rights reserved.

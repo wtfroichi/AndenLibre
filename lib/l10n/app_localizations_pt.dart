@@ -12,6 +12,110 @@ class AppLocalizationsPt extends AppLocalizations {
   String get languageTitle => 'Idioma da aplicação';
 
   @override
+  String get navHome => 'Início';
+
+  @override
+  String get navTickets => 'Bilhetes';
+
+  @override
+  String get navStations => 'Em direto';
+
+  @override
+  String get navMap => 'Mapa';
+
+  @override
+  String get navSettings => 'Definições';
+
+  @override
+  String get titleImport => 'Importar bilhete';
+
+  @override
+  String get titleTickets => 'As minhas viagens';
+
+  @override
+  String get titleStations => 'Em direto';
+
+  @override
+  String get titleMap => 'Mapa';
+
+  @override
+  String get titleSettings => 'Definições';
+
+  @override
+  String get homeGreeting => 'Olá, para onde viajas hoje?';
+
+  @override
+  String get homeWelcome => 'Bem-vindo ao AndénLibre';
+
+  @override
+  String get homeUpcomingTrip => 'A tua próxima viagem';
+
+  @override
+  String get homeDepartureIn => 'Partida daqui a';
+
+  @override
+  String get homeAddTicket => 'Adicionar bilhete';
+
+  @override
+  String get homeAddTicketHint => 'Escolhe como queres adicionar o bilhete.';
+
+  @override
+  String get ticketsUpcoming => 'Próximas viagens';
+
+  @override
+  String get ticketsPast => 'Viagens passadas';
+
+  @override
+  String get ticketsAllDates => 'Todas as datas';
+
+  @override
+  String get ticketsThisMonth => 'Este mês';
+
+  @override
+  String get ticketsChooseDate => 'Escolher data';
+
+  @override
+  String get ticketsEmpty => 'Ainda não tens bilhetes';
+
+  @override
+  String get ticketsEmptySub =>
+      'Adiciona um bilhete para o teres sempre à mão.';
+
+  @override
+  String get ticketsNoFilteredTrips => 'Não há viagens para este filtro.';
+
+  @override
+  String get settingsThemeTitle => 'Tema da aplicação';
+
+  @override
+  String get settingsThemeDescription =>
+      'Escolhe o aspeto global da aplicação.';
+
+  @override
+  String get settingsTicketReminders => 'Lembretes dos bilhetes';
+
+  @override
+  String get settingsLiveActivities => 'Atividades em direto';
+
+  @override
+  String get settingsDefaultStation => 'Estação predefinida';
+
+  @override
+  String get settingsRealtimeSources => 'Fontes de dados em direto';
+
+  @override
+  String get accountSyncTitle => 'Sincronização da conta';
+
+  @override
+  String get accountSignInOrCreate => 'Iniciar sessão ou criar conta';
+
+  @override
+  String get accountSyncNow => 'Sincronizar agora';
+
+  @override
+  String get accountSignOut => 'Terminar sessão';
+
+  @override
   String get languageSystem => 'Seguir o idioma do sistema';
 
   @override
@@ -61,7 +165,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Ligue-se à rede PlayRenfe ou RENFE e abra o portal de acesso.';
 
   @override
-  String get statsTitle => 'As minhas viagens';
+  String get statsTitle => 'Histórico de viagens';
+
+  @override
+  String get historyEmpty => 'Ainda não tens viagens passadas.';
 
   @override
   String get statsTrips => 'Viagens';

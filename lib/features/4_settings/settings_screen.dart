@@ -173,6 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
     final onSurfaceVariant = theme.colorScheme.onSurfaceVariant;
@@ -206,7 +207,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          AppStrings.settingsTicketReminders,
+                          l10n.settingsTicketReminders,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -245,7 +246,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          AppStrings.settingsLiveActivities,
+                          l10n.settingsLiveActivities,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -282,7 +283,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppStrings.settingsDefaultStation,
+                  l10n.settingsDefaultStation,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -352,7 +353,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppStrings.settingsRealtimeSources,
+                  l10n.settingsRealtimeSources,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -433,6 +434,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildThemeChooser(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final selectedId = widget.settingsService.appThemeId;
     return GlassContainer(
@@ -442,14 +444,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            AppStrings.settingsThemeTitle,
+            l10n.settingsThemeTitle,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            AppStrings.settingsThemeDescription,
+            l10n.settingsThemeDescription,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -569,6 +571,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildAccountCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return AnimatedBuilder(
       animation: widget.authSyncService,
@@ -592,7 +595,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                AppStrings.accountSyncTitle,
+                l10n.accountSyncTitle,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -615,7 +618,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: FilledButton.icon(
                     onPressed: _showAccountAuthSheet,
                     icon: const Icon(Icons.lock_open_rounded, size: 18),
-                    label: const Text(AppStrings.accountSignInOrCreate),
+                    label: Text(l10n.accountSignInOrCreate),
                   ),
                 ),
               ] else ...[
@@ -683,12 +686,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     OutlinedButton.icon(
                       onPressed: auth.isSyncing ? null : _syncAccountNow,
                       icon: const Icon(Icons.sync_rounded, size: 17),
-                      label: const Text(AppStrings.accountSyncNow),
+                      label: Text(l10n.accountSyncNow),
                     ),
                     TextButton.icon(
                       onPressed: auth.isSyncing ? null : _signOut,
                       icon: const Icon(Icons.logout_rounded, size: 17),
-                      label: const Text(AppStrings.accountSignOut),
+                      label: Text(l10n.accountSignOut),
                     ),
                   ],
                 ),

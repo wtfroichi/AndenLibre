@@ -274,9 +274,9 @@ class AuthSyncService extends ChangeNotifier with WidgetsBindingObserver {
       final accountTickets = localTickets
           .where((ticket) =>
               !_deletedTicketIds.contains(ticket.id) &&
-                  (_ticketOwners[ticket.id] == null &&
+              ((_ticketOwners[ticket.id] == null &&
                       _canMergeUnownedLocalTickets) ||
-              _ticketOwners[ticket.id] == user.id)
+                  _ticketOwners[ticket.id] == user.id))
           .toList(growable: false);
       if (accountTickets.isNotEmpty) {
         await _client.from('user_tickets').upsert(

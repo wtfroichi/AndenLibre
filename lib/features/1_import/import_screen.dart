@@ -19,6 +19,7 @@ import '../../services/pkpass_parser_service.dart';
 import '../../services/pdf_ticket_parser_service.dart';
 import '../../services/ticket_repository.dart';
 import '../2_tickets/ticket_detail_sheet.dart';
+import '../6_stats/travel_stats_screen.dart';
 
 enum _AddTicketAction { camera, gallery, file, manual }
 
@@ -286,7 +287,7 @@ class _ImportScreenState extends State<ImportScreen> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      AppStrings.homeAddTicket,
+                      l10n.homeAddTicket,
                       style: TextStyle(
                         color: onSurface,
                         fontSize: 20,
@@ -295,7 +296,7 @@ class _ImportScreenState extends State<ImportScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      AppStrings.homeAddTicketHint,
+                      l10n.homeAddTicketHint,
                       style: TextStyle(color: onSurfaceVariant, fontSize: 13),
                     ),
                     const SizedBox(height: 16),
@@ -993,6 +994,7 @@ class _ImportScreenState extends State<ImportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
     final onSurfaceVariant = theme.colorScheme.onSurfaceVariant;
@@ -1021,7 +1023,7 @@ class _ImportScreenState extends State<ImportScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      AppStrings.homeGreeting,
+                      l10n.homeGreeting,
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
@@ -1033,7 +1035,7 @@ class _ImportScreenState extends State<ImportScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      AppStrings.homeWelcome,
+                      l10n.homeWelcome,
                       style: TextStyle(
                         fontSize: 14,
                         color: onSurfaceVariant,
@@ -1111,9 +1113,9 @@ class _ImportScreenState extends State<ImportScreen> {
                                 size: 20,
                               ),
                             const SizedBox(width: 10),
-                            const Text(
-                              AppStrings.homeAddTicket,
-                              style: TextStyle(
+                            Text(
+                              l10n.homeAddTicket,
+                              style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 15,
                               ),
@@ -1127,6 +1129,11 @@ class _ImportScreenState extends State<ImportScreen> {
               ),
               const SizedBox(height: 16),
               _buildSupportedFormatsCard(context),
+              const SizedBox(height: 16),
+              TravelHistorySection(
+                repository: widget.ticketRepository,
+                onOpenTicket: _showTicketDetails,
+              ),
               if (_statusMessage != null) ...[
                 const SizedBox(height: 16),
                 GlassContainer(
@@ -1190,7 +1197,7 @@ class _ImportScreenState extends State<ImportScreen> {
             children: [
               Expanded(
                 child: Text(
-                  AppStrings.homeUpcomingTrip,
+                  AppLocalizations.of(context)!.homeUpcomingTrip,
                   style: TextStyle(
                     color: onSurfaceVariant,
                     fontSize: 13,
