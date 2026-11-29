@@ -3,7 +3,7 @@
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
-build/*
+/build/
 coverage/
 
 # Environment and local configuration
@@ -32,6 +32,5 @@ ios/Runner/GeneratedPluginRegistrant.m
 *.swp
 
 # INCLUDE
-!build/web/
 .vercel
 .env*
