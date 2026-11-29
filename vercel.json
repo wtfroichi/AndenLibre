@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/altstore",
+      "destination": "altstore://source?url=https://raw.githubusercontent.com/wtfroichi/AndenLibre/main/altstore/classic.json",
+      "permanent": false
+    }
+  ]
+}
