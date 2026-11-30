@@ -6,6 +6,9 @@
 
 [![Engadir a AltStore Classic](https://img.shields.io/badge/AltStore%20Classic-Engadir%20fonte-007A53?style=for-the-badge&logo=apple&logoColor=white)](https://redirect.altstore.io/source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwtfroichi%2FAndenLibre%2Fmain%2Faltstore%2Fclassic.json)
 
+- **[Guía paso a paso para instalar AndénLibre en iOS con AltStore Classic](docs/INSTALACION_IOS.md)**
+- **[Guía paso a paso para instalar e actualizar AndénLibre en Android (Obtainium / APK)](docs/INSTALACION_ANDROID.md)**
+
 AndénLibre é unha aplicación Flutter para iPhone, iPad, Android, macOS e Web. Permite importar billetes, consultar saídas e chegadas ferroviarias en tempo real cando o servizo está dispoñible, e acceder á información da viaxe desde os compoñentes do sistema compatibles.
 
 > **Estado do proxecto:** en desenvolvemento. A dispoñibilidade e a precisión dos datos dependen de varios servizos externos. Comproba sempre a información nos paneis oficiais da estación e no billete orixinal. Non me fago responsable de ningún problema derivado do emprego da app a estas alturas.
