@@ -1,4 +1,4 @@
-# Como instalar e actualizar AndénLibre en Android
+# Como instalar e actualizar AndénLibre en Android: manual
 
 Como **AndénLibre** non está publicada na Google Play Store, podes instalala de balde no teu teléfono ou tableta Android de dúas maneiras: mediante **Obtainium** (recomendado para recibir actualizacións automáticas directamente desde GitHub) ou descargando manualmente o ficheiro **`.apk`**.
 
