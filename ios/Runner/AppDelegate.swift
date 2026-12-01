@@ -219,6 +219,80 @@ import PassKit
         return
       }
 
+      if call.method == "updateWidgetStationMode" {
+        guard let arguments = call.arguments as? [String: Any],
+              let mode = arguments["mode"] as? String,
+              ["nearest", "default", "custom"].contains(mode) else {
+          result(FlutterError(
+            code: "INVALID_WIDGET_MODE",
+            message: "O modo da estación do widget non é válido.",
+            details: nil
+          ))
+          return
+        }
+        defaults.set(mode, forKey: "widget_station_mode")
+        if mode == "custom" {
+          guard let code = arguments["stationCode"] as? String,
+                let name = arguments["stationName"] as? String else {
+            result(FlutterError(
+              code: "INVALID_WIDGET_STATION",
+              message: "A estación personalizada non é válida.",
+              details: nil
+            ))
+            return
+          }
+          defaults.set(code, forKey: "widget_custom_station_code")
+          defaults.set(name, forKey: "widget_custom_station_name")
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: "StationDeparturesWidget")
+        result(nil)
+        return
+      }
+
+      if call.method == "configureBackend" {
+        guard let arguments = call.arguments as? [String: Any],
+              let url = arguments["url"] as? String,
+              let anonKey = arguments["anonKey"] as? String,
+              URL(string: url)?.scheme == "https",
+              !anonKey.isEmpty else {
+          result(FlutterError(
+            code: "INVALID_WIDGET_BACKEND",
+            message: "A configuración do widget non é válida.",
+            details: nil
+          ))
+          return
+        }
+        defaults.set(url, forKey: "widget_supabase_url")
+        defaults.set(anonKey, forKey: "widget_supabase_anon_key")
+        WidgetCenter.shared.reloadTimelines(ofKind: "StationDeparturesWidget")
+        result(nil)
+        return
+      }
+
+      if call.method == "updateLastLocation" {
+        guard let arguments = call.arguments as? [String: Any],
+              let latitude = arguments["latitude"] as? Double,
+              let longitude = arguments["longitude"] as? Double,
+              (-90.0...90.0).contains(latitude),
+              (-180.0...180.0).contains(longitude),
+              let code = arguments["stationCode"] as? String,
+              let name = arguments["stationName"] as? String else {
+          result(FlutterError(
+            code: "INVALID_WIDGET_LOCATION",
+            message: "A localización da estación non é válida.",
+            details: nil
+          ))
+          return
+        }
+        defaults.set(latitude, forKey: "widget_last_lat")
+        defaults.set(longitude, forKey: "widget_last_lon")
+        defaults.set(code, forKey: "widget_nearest_station_code")
+        defaults.set(name, forKey: "widget_nearest_station_name")
+        WidgetCenter.shared.reloadTimelines(ofKind: "StationDeparturesWidget")
+        result(nil)
+        return
+      }
+
       guard let arguments = call.arguments as? [String: Any],
             let stationCode = arguments["stationCode"] as? String,
             let stationName = arguments["stationName"] as? String else {

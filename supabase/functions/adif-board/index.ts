@@ -377,9 +377,7 @@ async function storeTrackHistory(
 
   const serviceDate = madridDate(now);
   const rows = items.flatMap((item) => {
-    // Renfe's open Cercanías GTFS-RT dataset documents platform values in the
-    // vehicle label; do not retain inferred platforms from other feeds.
-    if (!item.trainType.toUpperCase().includes("CERCAN")) return [];
+    // Keep only platforms observed directly in the upstream train feed.
     const platform = sanitizePlatform(item.platform);
     return platform && item.trainNumber.trim()
       ? [{
@@ -496,17 +494,20 @@ function filterAndSortByTime(
 ): StationBoardItem[] {
   const nowMinutes = madridMinuteOfDay(now);
   return items
-    .filter((item) => {
+    .map((item) => {
       const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(item.scheduledTime);
-      if (!match) return false;
+      if (!match) return { item, minutesUntil: Number.POSITIVE_INFINITY };
       const scheduledMinutes = Number(match[1]) * 60 + Number(match[2]);
-      const offset = scheduledMinutes - nowMinutes;
-      return offset >= -10 && offset <= 24 * 60;
+      let minutesUntil = scheduledMinutes - nowMinutes;
+      if (minutesUntil < -10) minutesUntil += 24 * 60;
+      return { item, minutesUntil };
     })
+    .filter(({ minutesUntil }) => minutesUntil >= -10 && minutesUntil <= 24 * 60)
     .sort((a, b) =>
-      a.scheduledTime.localeCompare(b.scheduledTime) ||
-      a.trainNumber.localeCompare(b.trainNumber)
-    );
+      a.minutesUntil - b.minutesUntil ||
+      a.item.trainNumber.localeCompare(b.item.trainNumber)
+    )
+    .map(({ item }) => item);
 }
 
 function productName(product: unknown): string {

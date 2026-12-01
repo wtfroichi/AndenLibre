@@ -66,12 +66,39 @@ TrainCategory? classifyTrain({
         normalizedStation.contains('PONTEVEDRA');
   });
   final isOurenseAtlanticAvant = trainNumberValue != null &&
-      trainNumberValue >= 9062 &&
-      trainNumberValue <= 9212 &&
+      trainNumberValue == 9470 &&
+      trainNumberValue == 9480 &&
+      trainNumberValue == 9090 &&
+      trainNumberValue == 9120 &&
+      trainNumberValue == 9140 &&
+      trainNumberValue == 9550 &&
+      trainNumberValue == 9160 &&
+      trainNumberValue == 9590 &&
+      trainNumberValue == 9061 &&
+      trainNumberValue == 9071 &&
+      trainNumberValue == 9101 &&
+      trainNumberValue == 9131 &&
+      trainNumberValue == 9351 &&
+      trainNumberValue == 9171 &&
+      trainNumberValue == 9201 &&
       (digits.endsWith('1') || digits.endsWith('2'));
   if (digits.length == 5 && digits.startsWith('09')) {
     if (isOurenseAtlanticAvant) return TrainCategory.highSpeed;
-    if ((trainNumberValue! >= 9011 && trainNumberValue <= 9052) ||
+    if ((trainNumberValue != 9470 &&
+            trainNumberValue != 9480 &&
+            trainNumberValue != 9090 &&
+            trainNumberValue != 9120 &&
+            trainNumberValue != 9140 &&
+            trainNumberValue != 9550 &&
+            trainNumberValue != 9160 &&
+            trainNumberValue != 9590 &&
+            trainNumberValue != 9061 &&
+            trainNumberValue != 9071 &&
+            trainNumberValue != 9101 &&
+            trainNumberValue != 9131 &&
+            trainNumberValue != 9351 &&
+            trainNumberValue != 9171 &&
+            trainNumberValue != 9201) ||
         RegExp(r'^09\d{2}[034]$').hasMatch(digits) ||
         servesEixoAtlantico) {
       return TrainCategory.intercityRegional;
@@ -87,11 +114,13 @@ TrainCategory? classifyTrain({
 
   if (normalized.contains('AVLO') ||
       normalized.contains('AVANT') ||
+      normalized.contains('EUROMED') ||
+      normalized.contains('AVE') ||
+      normalized.contains('AVE EUROMED') ||
       RegExp(r'\bAVE\b').hasMatch(normalized)) {
     return TrainCategory.highSpeed;
   }
   if (normalized.contains('ALVIA') ||
-      normalized.contains('EUROMED') ||
       normalized.contains('INTERCITY') ||
       RegExp(r'\bIC\b').hasMatch(normalized) ||
       RegExp(r'\bMD\b').hasMatch(normalized) ||

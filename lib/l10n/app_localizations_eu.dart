@@ -186,4 +186,16 @@ class AppLocalizationsEu extends AppLocalizations {
 
   @override
   String get statsMilestones => 'Trenbide lorpenak';
+
+  @override
+  String get widgetStationTitle => 'Hasierako pantailako widgetaren geltokia';
+
+  @override
+  String get widgetStationNearest => 'Gertuen dagoen geltokia';
+
+  @override
+  String get widgetStationDefault => 'Aplikazioaren geltoki lehenetsia';
+
+  @override
+  String get widgetStationCustom => 'Beste geltoki zehatz bat';
 }

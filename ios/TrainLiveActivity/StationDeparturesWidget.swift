@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-private struct CachedDeparture: Decodable, Identifiable {
+private struct CachedDeparture: Codable, Identifiable {
     let payloadID: String?
     let scheduledTime: String
     let trainType: String
@@ -9,6 +9,7 @@ private struct CachedDeparture: Decodable, Identifiable {
     let destination: String
     let `operator`: String
     let platform: String?
+    let delayMinutes: Int?
 
     enum CodingKeys: String, CodingKey {
         case payloadID = "id"
@@ -18,6 +19,7 @@ private struct CachedDeparture: Decodable, Identifiable {
         case destination
         case `operator`
         case platform
+        case delayMinutes
     }
 
     var stableID: String { payloadID ?? "\(scheduledTime)-\(trainNumber)" }
@@ -59,7 +61,22 @@ private struct CachedDeparture: Decodable, Identifiable {
         return "Vía \(value)"
     }
 
+    var serviceColor: Color {
+        let value = serviceLabel.uppercased()
+        if value.contains("CERCAN") { return Color(red: 0.0, green: 0.48, blue: 0.31) }
+        if value.contains("OUIGO") { return Color(red: 0.90, green: 0.0, blue: 0.49) }
+        if value.contains("IRYO") { return Color(red: 0.78, green: 0.06, blue: 0.18) }
+        if value.contains("AVE") || value.contains("AVANT") || value.contains("AVLO") {
+            return Color(red: 0.51, green: 0.0, blue: 0.40)
+        }
+        return Color(red: 0.43, green: 0.11, blue: 0.36)
+    }
+
     var id: String { stableID }
+}
+
+private struct StationBoardResponse: Decodable {
+    let items: [CachedDeparture]
 }
 
 private struct StationDeparturesEntry: TimelineEntry {
@@ -80,18 +97,71 @@ private struct StationDeparturesProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (StationDeparturesEntry) -> Void) {
-        completion(readEntry())
+        completion(readEntry(defaults: UserDefaults(suiteName: "group.com.rprieto.andenlibre")))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StationDeparturesEntry>) -> Void) {
-        let entry = readEntry()
-        completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(30 * 60))))
+        let defaults = UserDefaults(suiteName: "group.com.rprieto.andenlibre")
+        let cached = readEntry(defaults: defaults)
+        guard let defaults,
+              let baseURL = defaults.string(forKey: "widget_supabase_url"),
+              let anonKey = defaults.string(forKey: "widget_supabase_anon_key"),
+              let stationCode = selectedStation(defaults: defaults).code.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let url = URL(string: "\(baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")))/functions/v1/adif-board?station=\(stationCode)&type=departures") else {
+            completion(timeline(for: cached))
+            return
+        }
+
+        var request = URLRequest(url: url, timeoutInterval: 8)
+        request.setValue(anonKey, forHTTPHeaderField: "apikey")
+        request.setValue("Bearer \(anonKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            guard let data,
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let board = try? JSONDecoder().decode(StationBoardResponse.self, from: data),
+                  let encoded = try? JSONEncoder().encode(board.items),
+                  let json = String(data: encoded, encoding: .utf8) else {
+                completion(timeline(for: cached))
+                return
+            }
+            let station = selectedStation(defaults: defaults)
+            defaults.set(json, forKey: "stationDeparturesJSON.\(station.code)")
+            defaults.set(ISO8601DateFormatter().string(from: Date()), forKey: "stationDeparturesUpdatedAt.\(station.code)")
+            completion(timeline(for: readEntry(defaults: defaults)))
+        }.resume()
     }
 
-    private func readEntry() -> StationDeparturesEntry {
-        let defaults = UserDefaults(suiteName: "group.com.rprieto.andenlibre")
-        let stationCode = defaults?.string(forKey: "defaultStationCode") ?? ""
-        let stationName = defaults?.string(forKey: "defaultStationName") ?? "Estación"
+    private func timeline(for entry: StationDeparturesEntry) -> Timeline<StationDeparturesEntry> {
+        Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(5 * 60)))
+    }
+
+    private func selectedStation(defaults: UserDefaults) -> (code: String, name: String) {
+        switch defaults.string(forKey: "widget_station_mode") ?? "nearest" {
+        case "custom":
+            return (
+                defaults.string(forKey: "widget_custom_station_code") ?? "22100",
+                defaults.string(forKey: "widget_custom_station_name") ?? "Ourense"
+            )
+        case "default":
+            return (
+                defaults.string(forKey: "defaultStationCode") ?? "22100",
+                defaults.string(forKey: "defaultStationName") ?? "Ourense"
+            )
+        default:
+            return (
+                defaults.string(forKey: "widget_nearest_station_code") ??
+                    defaults.string(forKey: "defaultStationCode") ?? "22100",
+                defaults.string(forKey: "widget_nearest_station_name") ??
+                    defaults.string(forKey: "defaultStationName") ?? "Ourense"
+            )
+        }
+    }
+
+    private func readEntry(defaults: UserDefaults?) -> StationDeparturesEntry {
+        let station = defaults.map { selectedStation(defaults: $0) }
+        let stationCode = station?.code ?? "22100"
+        let stationName = station?.name ?? "Ourense"
         let json = defaults?.string(forKey: "stationDeparturesJSON.\(stationCode)") ?? "[]"
         let decoded = (try? JSONDecoder().decode([CachedDeparture].self, from: Data(json.utf8))) ?? []
         let formatter = DateFormatter()
@@ -102,8 +172,12 @@ private struct StationDeparturesProvider: TimelineProvider {
             ? currentParts[0] * 60 + currentParts[1]
             : 0
         let upcoming = decoded
-            .filter { ($0.minutesAfterMidnight ?? -1) >= currentMinutes }
-            .sorted { ($0.minutesAfterMidnight ?? 0) < ($1.minutesAfterMidnight ?? 0) }
+            .filter { $0.minutesAfterMidnight != nil }
+            .sorted {
+                let left = (($0.minutesAfterMidnight ?? 0) - currentMinutes + 1440) % 1440
+                let right = (($1.minutesAfterMidnight ?? 0) - currentMinutes + 1440) % 1440
+                return left < right
+            }
         return StationDeparturesEntry(
             date: Date(),
             stationCode: stationCode,
@@ -134,11 +208,11 @@ private struct StationDeparturesWidgetView: View {
     private var visibleDepartures: [CachedDeparture] {
         switch family {
         case .systemLarge:
-            return Array(entry.departures.prefix(5))
+            return Array(entry.departures.prefix(6))
         case .systemMedium:
-            return Array(entry.departures.prefix(2))
+            return Array(entry.departures.prefix(4))
         default:
-            return Array(entry.departures.prefix(2))
+            return Array(entry.departures.prefix(3))
         }
     }
 
@@ -200,28 +274,37 @@ private struct StationDeparturesWidgetView: View {
         let destinationSize: CGFloat = isLarge ? 11 : 9
 
         HStack(spacing: rowSpacing) {
-                        Text(departure.displayTime)
+            Text(departure.displayTime)
                 .font(.system(size: timeSize, weight: .heavy, design: .rounded).monospacedDigit())
                 .foregroundStyle(.primary)
                 .fixedSize()
+            if let delay = departure.delayMinutes, delay > 0 {
+                Text("+\(delay)′")
+                    .font(.system(size: 8, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Color.orange)
+                    .fixedSize()
+            }
             VStack(alignment: .leading, spacing: isLarge ? 1 : 2) {
                 Text(departure.serviceLabel)
                     .font(.system(size: isLarge ? 9 : 8, weight: .heavy))
                     .lineLimit(family == .systemSmall ? 2 : 1)
                     .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(departure.serviceColor)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(departure.serviceColor.opacity(0.12), in: Capsule())
                     .widgetAccentable()
                 if family != .systemSmall {
                     Text(departure.trainNumber)
                         .font(.system(size: isLarge ? 10 : 9, weight: .semibold, design: .rounded).monospacedDigit())
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
-                    Text(departure.destination)
-                        .font(.system(size: destinationSize, weight: .medium))
-                        .lineLimit(isLarge ? 2 : 2)
-                        .minimumScaleFactor(0.88)
-                        .foregroundStyle(.secondary)
                 }
+                Text(departure.destination)
+                    .font(.system(size: destinationSize, weight: .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
             Text(departure.platformLabel)

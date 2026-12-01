@@ -451,6 +451,30 @@ abstract class AppLocalizations {
   /// In gl, this message translates to:
   /// **'Logros ferroviarios'**
   String get statsMilestones;
+
+  /// No description provided for @widgetStationTitle.
+  ///
+  /// In gl, this message translates to:
+  /// **'Estación do widget da pantalla de inicio'**
+  String get widgetStationTitle;
+
+  /// No description provided for @widgetStationNearest.
+  ///
+  /// In gl, this message translates to:
+  /// **'Estación máis próxima'**
+  String get widgetStationNearest;
+
+  /// No description provided for @widgetStationDefault.
+  ///
+  /// In gl, this message translates to:
+  /// **'Estación predeterminada da aplicación'**
+  String get widgetStationDefault;
+
+  /// No description provided for @widgetStationCustom.
+  ///
+  /// In gl, this message translates to:
+  /// **'Outra estación específica'**
+  String get widgetStationCustom;
 }
 
 class _AppLocalizationsDelegate

@@ -3,7 +3,7 @@
 abstract final class AppStrings {
   // App General
   static const String appName = 'AndénLibre';
-  static const String appVersion = '1.1.0 (Build 4)';
+  static const String appVersion = '1.1.1 (Build 1)';
 
   // Bottom Navigation Bar
   static const String navHome = 'Inicio';
@@ -86,7 +86,9 @@ abstract final class AppStrings {
   static const String importManualRequired = 'Obrigatorio';
   static const String importManualDateRequired = 'Indica a saída e a chegada';
   static const String importRecentTitle = 'Importados recentemente';
-  static const String importSuccess = 'Billete importado correctamente';
+  static const String importSuccess = 'O billete importouse correctamente.';
+  static const String importSharedError =
+      'Non se puido importar o ficheiro compartido. Comproba que siga dispoñible e que sexa un billete válido.';
   static const String importError =
       'Non se puido procesar o ficheiro seleccionado';
   static const String importInvalidFormat = 'Formato de ficheiro non válido';

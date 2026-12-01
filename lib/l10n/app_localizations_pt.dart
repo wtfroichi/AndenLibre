@@ -187,4 +187,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get statsMilestones => 'Marcos ferroviários';
+
+  @override
+  String get widgetStationTitle => 'Estação do widget do ecrã inicial';
+
+  @override
+  String get widgetStationNearest => 'Estação mais próxima';
+
+  @override
+  String get widgetStationDefault => 'Estação predefinida da aplicação';
+
+  @override
+  String get widgetStationCustom => 'Outra estação específica';
 }

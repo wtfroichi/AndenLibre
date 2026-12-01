@@ -162,7 +162,7 @@ class SharingService with WidgetsBindingObserver {
     }
   }
 
-  void _reportError(String detail) {
-    onImportError('Non se puido importar o ficheiro compartido: $detail');
+  void _reportError(String _) {
+    onImportError(AppStrings.importSharedError);
   }
 }

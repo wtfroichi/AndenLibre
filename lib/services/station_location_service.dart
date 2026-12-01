@@ -1,6 +1,7 @@
 import 'package:geolocator/geolocator.dart';
 
 import '../core/constants/adif_stations.dart';
+import 'station_widget_cache.dart';
 
 enum StationLocationFailure {
   serviceDisabled,
@@ -54,6 +55,11 @@ class StationLocationService {
         StationLocationFailure.stationNotFound,
       );
     }
+    await StationWidgetCache.updateLastLocation(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      station: station,
+    );
     return station;
   }
 }

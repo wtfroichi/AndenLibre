@@ -1,6 +1,8 @@
 package com.rprieto.andenlibre
 
 import android.Manifest
+import android.content.res.Configuration
+import android.graphics.Color
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,6 +14,7 @@ import android.os.Bundle
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.view.View
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -34,9 +37,30 @@ class MainActivity : FlutterActivity() {
     private var notificationPermissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        configureEdgeToEdge()
         super.onCreate(savedInstanceState)
         handleIncomingIntent(intent)
+    }
+
+    private fun configureEdgeToEdge() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        var flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        if (!isNight) {
+            flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
+        window.decorView.systemUiVisibility = flags
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -110,9 +134,25 @@ class MainActivity : FlutterActivity() {
             }
             "removeSharedInboxItem" -> {
                 val path = call.arguments as? String
-                val removed = path?.let { File(it).delete() } == true
-                if (removed) result.success(null)
-                else result.error("INVALID_INBOX_ITEM", "Non se puido retirar o ficheiro compartido.", null)
+                try {
+                    val inboxRoot = File(cacheDir, "shared_inbox").canonicalFile
+                    val file = path?.let { File(it).canonicalFile }
+                    if (file == null || !file.path.startsWith(inboxRoot.path + File.separator)) {
+                        result.error("INVALID_INBOX_ITEM", "O ficheiro compartido non é válido.", null)
+                    } else {
+                        if (!file.exists() || file.delete() || !file.exists()) {
+                            result.success(null)
+                        } else {
+                            result.error(
+                                "INVALID_INBOX_ITEM",
+                                "Non se puido retirar o ficheiro compartido.",
+                                null
+                            )
+                        }
+                    }
+                } catch (_: Exception) {
+                    result.error("INVALID_INBOX_ITEM", "Non se puido retirar o ficheiro compartido.", null)
+                }
             }
             "requestNotificationPermission" -> {
                 notificationPermissionResult = result
@@ -126,6 +166,60 @@ class MainActivity : FlutterActivity() {
         val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val args = call.arguments as? Map<*, *>
         when (call.method) {
+            "configureBackend" -> {
+                val url = args?.get("url") as? String
+                val anonKey = args?.get("anonKey") as? String
+                if (url == null || !url.startsWith("https://") || anonKey.isNullOrBlank()) {
+                    result.error("INVALID_WIDGET_BACKEND", "A configuración do widget non é válida.", null)
+                    return
+                }
+                prefs.edit()
+                    .putString("flutter.widgetSupabaseUrl", url.trimEnd('/'))
+                    .putString("flutter.widgetSupabaseAnonKey", anonKey)
+                    .apply()
+                result.success(null)
+            }
+            "updateLastLocation" -> {
+                val latitude = (args?.get("latitude") as? Number)?.toDouble()
+                val longitude = (args?.get("longitude") as? Number)?.toDouble()
+                val code = args?.get("stationCode") as? String
+                val name = args?.get("stationName") as? String
+                if (latitude == null || longitude == null || code == null || name == null ||
+                    latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+                ) {
+                    result.error("INVALID_WIDGET_LOCATION", "A localización da estación non é válida.", null)
+                    return
+                }
+                prefs.edit()
+                    .putFloat("flutter.widget_last_lat", latitude.toFloat())
+                    .putFloat("flutter.widget_last_lon", longitude.toFloat())
+                    .putString("flutter.widgetNearestStationCode", code)
+                    .putString("flutter.widgetNearestStationName", name)
+                    .apply()
+                updateAndroidWidget()
+                result.success(null)
+            }
+            "updateWidgetStationMode" -> {
+                val mode = args?.get("mode") as? String
+                if (mode !in setOf("nearest", "default", "custom")) {
+                    result.error("INVALID_WIDGET_MODE", "O modo da estación do widget non é válido.", null)
+                    return
+                }
+                val editor = prefs.edit().putString("flutter.widgetStationMode", mode)
+                if (mode == "custom") {
+                    val code = args?.get("stationCode") as? String
+                    val name = args?.get("stationName") as? String
+                    if (code == null || name == null) {
+                        result.error("INVALID_WIDGET_STATION", "A estación personalizada non é válida.", null)
+                        return
+                    }
+                    editor.putString("flutter.widgetCustomStationCode", code)
+                    editor.putString("flutter.widgetCustomStationName", name)
+                }
+                editor.apply()
+                updateAndroidWidget()
+                result.success(null)
+            }
             "updateDefaultStation" -> {
                 val code = args?.get("stationCode") as? String
                 val name = args?.get("stationName") as? String
@@ -149,6 +243,7 @@ class MainActivity : FlutterActivity() {
                 }
                 prefs.edit()
                     .putString("flutter.stationDeparturesJSON.$code", departures)
+                    .putString("flutter.stationDeparturesUpdatedAt.$code", java.time.Instant.now().toString())
                     .apply()
                 updateAndroidWidget()
                 result.success(null)

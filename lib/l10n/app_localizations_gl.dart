@@ -186,4 +186,16 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get statsMilestones => 'Logros ferroviarios';
+
+  @override
+  String get widgetStationTitle => 'Estación do widget da pantalla de inicio';
+
+  @override
+  String get widgetStationNearest => 'Estación máis próxima';
+
+  @override
+  String get widgetStationDefault => 'Estación predeterminada da aplicación';
+
+  @override
+  String get widgetStationCustom => 'Outra estación específica';
 }

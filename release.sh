@@ -1,5 +1,27 @@
 #!/bin/zsh
+
 set -euo pipefail
+
+if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/java" ]]; then
+  for JAVA_CANDIDATE in \
+    /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
+    /usr/local/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
+    /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
+    /usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home; do
+    if [[ -x "${JAVA_CANDIDATE}/bin/java" ]]; then
+      JAVA_HOME="$JAVA_CANDIDATE"
+      break
+    fi
+  done
+fi
+
+if [[ -n "${JAVA_HOME:-}" && -x "${JAVA_HOME}/bin/java" ]]; then
+  export JAVA_HOME
+  export PATH="${JAVA_HOME}/bin:${PATH}"
+else
+  print -u2 "Non se atopou Java (OpenJDK 21/17). Instálao ou configura JAVA_HOME antes de compilar Android."
+  exit 1
+fi
 
 VERSION="${1:-}"
 if [[ -z "$VERSION" ]]; then

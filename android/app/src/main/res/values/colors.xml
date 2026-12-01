@@ -3,4 +3,8 @@
     <color name="adif_green">#006338</color>
     <color name="adif_teal">#007861</color>
     <color name="adif_mint">#C7EEE9</color>
+    <color name="widget_text_primary">#0F172A</color>
+    <color name="widget_text_secondary">#475569</color>
+    <color name="widget_adif_green">#006338</color>
+    <color name="widget_delay">#B45309</color>
 </resources>

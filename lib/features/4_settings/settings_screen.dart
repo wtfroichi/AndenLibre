@@ -42,6 +42,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _useNearestStation;
   late String _defaultStation;
   late String _preferredLanguage;
+  late String _widgetStationMode;
+  late String _widgetCustomStation;
   bool _isLocatingNearest = false;
 
   @override
@@ -53,6 +55,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _useNearestStation = s.useNearestStation;
     _defaultStation = s.defaultStationCode;
     _preferredLanguage = s.preferredLanguage;
+    _widgetStationMode = s.widgetStationMode;
+    _widgetCustomStation = s.widgetCustomStationCode;
     s.addListener(_syncSettingsFromService);
   }
 
@@ -71,6 +75,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _useNearestStation = service.useNearestStation;
       _defaultStation = service.defaultStationCode;
       _preferredLanguage = service.preferredLanguage;
+      _widgetStationMode = service.widgetStationMode;
+      _widgetCustomStation = service.widgetCustomStationCode;
     });
   }
 
@@ -117,6 +123,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _preferredLanguage = language);
     await widget.settingsService.updateSettings(preferredLanguage: language);
     await widget.authSyncService.syncPreferredLanguage(language);
+  }
+
+  Future<void> _setWidgetStationMode(String mode) async {
+    setState(() => _widgetStationMode = mode);
+    if (mode == 'nearest') await _selectNearestStation();
+    await widget.settingsService.updateSettings(widgetStationMode: mode);
+  }
+
+  Future<void> _setWidgetCustomStation(StationInfo station) async {
+    setState(() => _widgetCustomStation = station.adifCode);
+    await widget.settingsService.updateSettings(
+      widgetStationMode: 'custom',
+      widgetCustomStationCode: station.adifCode,
+    );
   }
 
   Future<void> _selectNearestStation() async {
@@ -346,6 +366,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 16),
 
+          if (!kIsWeb &&
+              (defaultTargetPlatform == TargetPlatform.iOS ||
+                  defaultTargetPlatform == TargetPlatform.android)) ...[
+            GlassContainer(
+              padding: const EdgeInsets.all(18),
+              borderRadius: 24,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.widgetStationTitle,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _widgetStationOption(
+                    l10n.widgetStationNearest,
+                    'nearest',
+                    onSurface,
+                  ),
+                  _widgetStationOption(
+                    l10n.widgetStationDefault,
+                    'default',
+                    onSurface,
+                  ),
+                  _widgetStationOption(
+                    l10n.widgetStationCustom,
+                    'custom',
+                    onSurface,
+                  ),
+                  if (_widgetStationMode == 'custom') ...[
+                    const SizedBox(height: 8),
+                    StationPickerField(
+                      label: l10n.widgetStationCustom,
+                      value: AdifStations.byCode(_widgetCustomStation) ??
+                          (stations.isNotEmpty ? stations.first : null),
+                      onChanged: _setWidgetCustomStation,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
           GlassContainer(
             padding: const EdgeInsets.all(18),
             borderRadius: 24,
@@ -429,6 +497,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 140),
         ],
+      ),
+    );
+  }
+
+  Widget _widgetStationOption(String title, String value, Color color) {
+    return InkWell(
+      onTap: () => _setWidgetStationMode(value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            Radio<String>(
+              value: value,
+              groupValue: _widgetStationMode,
+              onChanged: (selected) {
+                if (selected != null) _setWidgetStationMode(selected);
+              },
+            ),
+            Expanded(child: Text(title, style: TextStyle(color: color))),
+          ],
+        ),
       ),
     );
   }

@@ -186,4 +186,16 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get statsMilestones => 'Fites ferroviàries';
+
+  @override
+  String get widgetStationTitle => 'Estació del giny de la pantalla d’inici';
+
+  @override
+  String get widgetStationNearest => 'Estació més propera';
+
+  @override
+  String get widgetStationDefault => 'Estació predeterminada de l’aplicació';
+
+  @override
+  String get widgetStationCustom => 'Una altra estació específica';
 }

@@ -38,7 +38,7 @@ Se prefires non instalar Obtainium, podes descargar a aplicación directamente d
 2. Entra na sección de versións oficiais (**Releases**) do repositorio:
    👉 **[Descargar a última versión de AndénLibre para Android](https://github.com/wtfroichi/AndenLibre/releases/latest)**
 3. Baixa ata o apartado **Assets** (Recursos) da publicación máis recente.
-4. Preme no ficheiro que remata en **`.apk`** (por exemplo `AndenLibre-1.0.2-Android.apk` ou `app-release.apk`).
+4. Preme no ficheiro que remata en **`.apk`** (por exemplo `AndenLibre-1.1.1-Android.apk` ou `app-release.apk`).
 5. Se o navegador amosa *"É posible que o ficheiro sexa nocivo"*, é un aviso estándar de Android para calquera app fóra de Google Play: preme **Descargar igualmente**.
 
 ### 2. Permitir a instalación de aplicacións externas e instalar

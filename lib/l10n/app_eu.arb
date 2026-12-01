@@ -57,5 +57,9 @@
   "statsHours": "Denbora trenean",
   "statsStations": "Bisitatutako geltokiak",
   "statsRoutes": "Ibilbide ohikoenak",
-  "statsMilestones": "Trenbide lorpenak"
+  "statsMilestones": "Trenbide lorpenak",
+  "widgetStationTitle": "Hasierako pantailako widgetaren geltokia",
+  "widgetStationNearest": "Gertuen dagoen geltokia",
+  "widgetStationDefault": "Aplikazioaren geltoki lehenetsia",
+  "widgetStationCustom": "Beste geltoki zehatz bat"
 }

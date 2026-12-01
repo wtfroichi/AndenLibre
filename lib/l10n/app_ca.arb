@@ -57,5 +57,9 @@
   "statsHours": "Temps a bord",
   "statsStations": "Estacions visitades",
   "statsRoutes": "Rutes més freqüents",
-  "statsMilestones": "Fites ferroviàries"
+  "statsMilestones": "Fites ferroviàries",
+  "widgetStationTitle": "Estació del giny de la pantalla d’inici",
+  "widgetStationNearest": "Estació més propera",
+  "widgetStationDefault": "Estació predeterminada de l’aplicació",
+  "widgetStationCustom": "Una altra estació específica"
 }

@@ -57,5 +57,9 @@
   "statsHours": "Tiempo a bordo",
   "statsStations": "Estaciones visitadas",
   "statsRoutes": "Rutas más frecuentes",
-  "statsMilestones": "Logros ferroviarios"
+  "statsMilestones": "Logros ferroviarios",
+  "widgetStationTitle": "Estación del widget de la pantalla de inicio",
+  "widgetStationNearest": "Estación más cercana",
+  "widgetStationDefault": "Estación predeterminada de la aplicación",
+  "widgetStationCustom": "Otra estación específica"
 }

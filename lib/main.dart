@@ -41,8 +41,10 @@ void main() async {
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
+        systemStatusBarContrastEnforced: false,
         systemNavigationBarColor: Colors.transparent,
         systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
       ),
     );
   }
@@ -197,6 +199,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       onTicketImported: () {
         if (mounted) {
           setState(() => _currentIndex = 1);
+          rootScaffoldMessengerKey.currentState?.showSnackBar(
+            const SnackBar(content: Text(AppStrings.importSuccess)),
+          );
         }
       },
       onImportError: (message) {
@@ -247,8 +252,24 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = AppTheme.isDark(context);
-    final overlayStyle =
-        isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+    final isAndroid =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final overlayStyle = isAndroid
+        ? SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness:
+                isDark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+            systemStatusBarContrastEnforced: false,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarDividerColor: Colors.transparent,
+            systemNavigationBarIconBrightness:
+                isDark ? Brightness.light : Brightness.dark,
+            systemNavigationBarContrastEnforced: false,
+          )
+        : isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyle,
@@ -515,38 +536,76 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                       ),
                     ),
                   )
-                : NavigationBar(
-                    selectedIndex: _currentIndex,
-                    onDestinationSelected: (index) =>
-                        setState(() => _currentIndex = index),
-                    destinations: [
-                      NavigationDestination(
-                        icon: const Icon(Icons.home_outlined),
-                        selectedIcon: const Icon(Icons.home),
-                        label: l10n.navHome,
+                : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+                    ? SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: GlassContainer(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 6,
+                            ),
+                            borderRadius: 36,
+                            backgroundColor: isDark
+                                ? const Color(0xF0161E29)
+                                : const Color(0xF5FFFFFF),
+                            borderColor: isDark
+                                ? AppTheme.darkCardBorder
+                                : AppTheme.lightCardBorder,
+                            child: Row(
+                              children: [
+                                _buildNavItem(0, Icons.home_rounded,
+                                    l10n.navHome, isDark),
+                                _buildNavItem(
+                                    1,
+                                    Icons.confirmation_number_rounded,
+                                    l10n.navTickets,
+                                    isDark),
+                                _buildNavItem(2, Icons.train_rounded,
+                                    l10n.navStations, isDark),
+                                _buildNavItem(
+                                    3, Icons.map_rounded, l10n.navMap, isDark),
+                                _buildNavItem(4, Icons.settings_rounded,
+                                    l10n.navSettings, isDark),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : NavigationBar(
+                        selectedIndex: _currentIndex,
+                        onDestinationSelected: (index) =>
+                            setState(() => _currentIndex = index),
+                        destinations: [
+                          NavigationDestination(
+                            icon: const Icon(Icons.home_outlined),
+                            selectedIcon: const Icon(Icons.home),
+                            label: l10n.navHome,
+                          ),
+                          NavigationDestination(
+                            icon:
+                                const Icon(Icons.confirmation_number_outlined),
+                            selectedIcon: const Icon(Icons.confirmation_number),
+                            label: l10n.navTickets,
+                          ),
+                          NavigationDestination(
+                            icon: const Icon(Icons.train_outlined),
+                            selectedIcon: const Icon(Icons.train),
+                            label: l10n.navStations,
+                          ),
+                          NavigationDestination(
+                            icon: const Icon(Icons.map_outlined),
+                            selectedIcon: const Icon(Icons.map_rounded),
+                            label: l10n.navMap,
+                          ),
+                          NavigationDestination(
+                            icon: const Icon(Icons.settings_outlined),
+                            selectedIcon: const Icon(Icons.settings),
+                            label: l10n.navSettings,
+                          ),
+                        ],
                       ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.confirmation_number_outlined),
-                        selectedIcon: const Icon(Icons.confirmation_number),
-                        label: l10n.navTickets,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.train_outlined),
-                        selectedIcon: const Icon(Icons.train),
-                        label: l10n.navStations,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.map_outlined),
-                        selectedIcon: const Icon(Icons.map_rounded),
-                        label: l10n.navMap,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.settings_outlined),
-                        selectedIcon: const Icon(Icons.settings),
-                        label: l10n.navSettings,
-                      ),
-                    ],
-                  ),
       ),
     );
   }

@@ -12,6 +12,9 @@ class SettingsService extends ChangeNotifier {
   static const String _keyAppTheme = 'settings_app_theme';
   static const String _keyTicketReminders = 'settings_ticket_reminders';
   static const String _keyPreferredLanguage = 'settings_preferred_language';
+  static const String _keyWidgetStationMode = 'settings_widget_station_mode';
+  static const String _keyWidgetCustomStation =
+      'settings_widget_custom_station';
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
@@ -28,6 +31,8 @@ class SettingsService extends ChangeNotifier {
   bool _ticketRemindersEnabled = false;
   String _preferredLanguage = 'system';
   String _appThemeId = AppTheme.defaultPaletteId;
+  String _widgetStationMode = 'nearest';
+  String _widgetCustomStationCode = '22100';
 
   String get defaultStationCode => _defaultStationCode;
   bool get useNearestStation => _useNearestStation;
@@ -35,6 +40,8 @@ class SettingsService extends ChangeNotifier {
   bool get ticketRemindersEnabled => _ticketRemindersEnabled;
   String get appThemeId => _appThemeId;
   String get preferredLanguage => _preferredLanguage;
+  String get widgetStationMode => _widgetStationMode;
+  String get widgetCustomStationCode => _widgetCustomStationCode;
   Locale? get locale =>
       _preferredLanguage == 'system' ? null : Locale(_preferredLanguage);
   bool get useLiveSupabase => true;
@@ -42,9 +49,18 @@ class SettingsService extends ChangeNotifier {
   Future<void> init() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      await StationWidgetCache.configureBackend(supabaseUrl, supabaseAnonKey);
       final savedStation = prefs.getString(_keyDefaultStation) ?? '22100';
       _defaultStationCode =
           AdifStations.byCode(savedStation)?.adifCode ?? '22100';
+      _widgetStationMode = prefs.getString(_keyWidgetStationMode) ?? 'nearest';
+      if (!{'nearest', 'default', 'custom'}.contains(_widgetStationMode)) {
+        _widgetStationMode = 'nearest';
+      }
+      _widgetCustomStationCode = AdifStations.byCode(
+            prefs.getString(_keyWidgetCustomStation) ?? '22100',
+          )?.adifCode ??
+          '22100';
       _useNearestStation = prefs.getBool(_keyNearestStation) ?? false;
       _liveActivitiesEnabled = prefs.getBool(_keyLiveActivities) ?? true;
       _ticketRemindersEnabled = prefs.getBool(_keyTicketReminders) ?? false;
@@ -62,6 +78,12 @@ class SettingsService extends ChangeNotifier {
       if (station != null) {
         await StationWidgetCache.updateDefaultStation(station);
       }
+      final customStation = AdifStations.byCode(_widgetCustomStationCode);
+      await StationWidgetCache.updateStationMode(
+        mode: _widgetStationMode,
+        stationCode: customStation?.adifCode,
+        stationName: customStation?.name,
+      );
       notifyListeners();
     } catch (_) {}
   }
@@ -73,6 +95,8 @@ class SettingsService extends ChangeNotifier {
     bool? ticketRemindersEnabled,
     String? appThemeId,
     String? preferredLanguage,
+    String? widgetStationMode,
+    String? widgetCustomStationCode,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -105,6 +129,27 @@ class SettingsService extends ChangeNotifier {
         {'system', 'gl', 'es', 'ca', 'eu', 'pt'}.contains(preferredLanguage)) {
       _preferredLanguage = preferredLanguage;
       await prefs.setString(_keyPreferredLanguage, preferredLanguage);
+    }
+    if (widgetStationMode != null &&
+        {'nearest', 'default', 'custom'}.contains(widgetStationMode)) {
+      _widgetStationMode = widgetStationMode;
+      await prefs.setString(_keyWidgetStationMode, _widgetStationMode);
+    }
+    if (widgetCustomStationCode != null) {
+      final station = AdifStations.byCode(widgetCustomStationCode);
+      if (station != null) {
+        _widgetCustomStationCode = station.adifCode;
+        await prefs.setString(
+            _keyWidgetCustomStation, _widgetCustomStationCode);
+      }
+    }
+    if (widgetStationMode != null || widgetCustomStationCode != null) {
+      final station = AdifStations.byCode(_widgetCustomStationCode);
+      await StationWidgetCache.updateStationMode(
+        mode: _widgetStationMode,
+        stationCode: station?.adifCode,
+        stationName: station?.name,
+      );
     }
 
     notifyListeners();
