@@ -1,5 +1,6 @@
 {
   "name": "AndénLibre",
+  "identifier": "com.rprieto.andenlibre.source",
   "subtitle": "Billeteira e información ferroviaria en galego.",
   "description": "Fonte oficial de AndénLibre para AltStore Classic.",
   "website": "https://andenlibre.rprieto.com",
@@ -12,7 +13,7 @@
       "subtitle": "Billeteira e paneis ferroviarios.",
       "localizedDescription": "Importa billetes, consulta circulacións ferroviarias e segue as túas viaxes.",
       "iconURL": "https://raw.githubusercontent.com/wtfroichi/AndenLibre/main/ios/Runner/Assets.xcassets/AppIcon.appiconset/logo%20norm.png",
-      "tintColor": "#007A53",
+      "tintColor": "007A53",
       "appPermissions": {
         "entitlements": [
           "com.apple.security.application-groups"
@@ -74,5 +75,6 @@
         }
       ]
     }
-  ]
+  ],
+  "news": []
 }
