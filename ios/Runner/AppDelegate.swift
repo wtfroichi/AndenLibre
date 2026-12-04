@@ -12,6 +12,22 @@ import PassKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    if let defaults = UserDefaults(suiteName: "group.com.rprieto.andenlibre") {
+      let fallbackURL = "https://tzfmyfyecfzanjokeugy.supabase.co"
+      let fallbackAnonKey = "sb_publishable_inw5P8_x_530ztDwY7xnGg_gqlDCjrU"
+      let bundleURL = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String
+      let bundleAnonKey = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_ANON_KEY") as? String
+      defaults.set(
+        (bundleURL?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? bundleURL : nil)
+          ?? fallbackURL,
+        forKey: "widget_supabase_url"
+      )
+      defaults.set(
+        (bundleAnonKey?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? bundleAnonKey : nil)
+          ?? fallbackAnonKey,
+        forKey: "widget_supabase_anon_key"
+      )
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -320,6 +336,7 @@ import PassKit
           return
         }
         defaults.set(departuresJSON, forKey: "stationDeparturesJSON.\(stationCode)")
+        defaults.set(departuresJSON, forKey: "widget_board_\(stationCode)")
         defaults.set(
           ISO8601DateFormatter().string(from: Date()),
           forKey: "stationDeparturesUpdatedAt.\(stationCode)"

@@ -1,6 +1,21 @@
 import SwiftUI
 import WidgetKit
 
+private struct DynamicCodingKeys: CodingKey {
+    var stringValue: String
+    var intValue: Int?
+
+    init?(stringValue: String) {
+        self.stringValue = stringValue
+        intValue = nil
+    }
+
+    init?(intValue: Int) {
+        self.stringValue = "\(intValue)"
+        self.intValue = intValue
+    }
+}
+
 private struct CachedDeparture: Codable, Identifiable {
     let payloadID: String?
     let scheduledTime: String
@@ -20,6 +35,79 @@ private struct CachedDeparture: Codable, Identifiable {
         case `operator`
         case platform
         case delayMinutes
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DynamicCodingKeys.self)
+
+        payloadID = Self.decodeString(container, keys: ["id", "payloadId", "payload_id"])
+        scheduledTime = Self.decodeString(container, keys: [
+            "scheduledTime", "scheduled_time", "departureTime", "departure_time", "time"
+        ]) ?? ""
+        trainType = Self.decodeString(container, keys: [
+            "trainType", "train_type", "service", "category", "trainCategory"
+        ]) ?? ""
+        trainNumber = Self.decodeString(container, keys: [
+            "trainNumber", "train_number", "number", "train"
+        ]) ?? ""
+        destination = Self.decodeString(container, keys: [
+            "destination", "destinationName", "destination_name", "headsign"
+        ]) ?? ""
+        `operator` = Self.decodeString(container, keys: [
+            "operator", "serviceBrand", "service_brand", "operatorName", "operator_name"
+        ]) ?? ""
+        platform = Self.decodeString(container, keys: [
+            "platform", "track", "platformName", "platform_name"
+        ])
+        delayMinutes = Self.decodeInt(container, keys: [
+            "delayMinutes", "delay_minutes", "delay"
+        ])
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(payloadID, forKey: .payloadID)
+        try container.encode(scheduledTime, forKey: .scheduledTime)
+        try container.encode(trainType, forKey: .trainType)
+        try container.encode(trainNumber, forKey: .trainNumber)
+        try container.encode(destination, forKey: .destination)
+        try container.encode(`operator`, forKey: .operator)
+        try container.encodeIfPresent(platform, forKey: .platform)
+        try container.encodeIfPresent(delayMinutes, forKey: .delayMinutes)
+    }
+
+    private static func decodeString(
+        _ container: KeyedDecodingContainer<DynamicCodingKeys>,
+        keys: [String]
+    ) -> String? {
+        for key in keys {
+            guard let codingKey = DynamicCodingKeys(stringValue: key) else { continue }
+            if let value = try? container.decode(String.self, forKey: codingKey),
+               !value.isEmpty {
+                return value
+            }
+            if let value = try? container.decode(Int.self, forKey: codingKey) {
+                return String(value)
+            }
+        }
+        return nil
+    }
+
+    private static func decodeInt(
+        _ container: KeyedDecodingContainer<DynamicCodingKeys>,
+        keys: [String]
+    ) -> Int? {
+        for key in keys {
+            guard let codingKey = DynamicCodingKeys(stringValue: key) else { continue }
+            if let value = try? container.decode(Int.self, forKey: codingKey) {
+                return value
+            }
+            if let value = try? container.decode(String.self, forKey: codingKey),
+               let parsed = Int(value) {
+                return parsed
+            }
+        }
+        return nil
     }
 
     var stableID: String { payloadID ?? "\(scheduledTime)-\(trainNumber)" }
@@ -77,6 +165,60 @@ private struct CachedDeparture: Codable, Identifiable {
 
 private struct StationBoardResponse: Decodable {
     let items: [CachedDeparture]
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DynamicCodingKeys.self)
+        var decodedItems: [CachedDeparture]?
+        for key in ["departures", "items", "trains", "data"] {
+            if let keyContainer = DynamicCodingKeys(stringValue: key),
+               let list = try? container.decode([CachedDeparture].self, forKey: keyContainer) {
+                decodedItems = list
+                break
+            }
+        }
+        if decodedItems == nil,
+           let payloadKey = DynamicCodingKeys(stringValue: "payload"),
+           let payload = try? container.decode(StationBoardResponse.self, forKey: payloadKey) {
+            decodedItems = payload.items
+        }
+        items = decodedItems ?? []
+    }
+}
+
+private func fetchCachedREST(
+    baseURL: String,
+    anonKey: String,
+    stationCode: String,
+    completion: @escaping (Data?) -> Void
+) {
+    guard let encodedCode = stationCode.addingPercentEncoding(
+        withAllowedCharacters: .urlQueryAllowed
+    ), let url = URL(
+        string: "\(baseURL)/rest/v1/station_boards_cache?station_code=eq.\(encodedCode)&direction=eq.departures&select=payload"
+    ) else {
+        completion(nil)
+        return
+    }
+
+    var request = URLRequest(url: url, timeoutInterval: 8)
+    request.setValue(anonKey, forHTTPHeaderField: "apikey")
+    request.setValue("Bearer \(anonKey)", forHTTPHeaderField: "Authorization")
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    URLSession.shared.dataTask(with: request) { data, response, _ in
+        guard let data,
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+              let payload = rows.first?["payload"] else {
+            completion(nil)
+            return
+        }
+        guard JSONSerialization.isValidJSONObject(payload),
+              let payloadData = try? JSONSerialization.data(withJSONObject: payload) else {
+            completion(nil)
+            return
+        }
+        completion(payloadData)
+    }.resume()
 }
 
 private struct StationDeparturesEntry: TimelineEntry {
@@ -103,32 +245,73 @@ private struct StationDeparturesProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<StationDeparturesEntry>) -> Void) {
         let defaults = UserDefaults(suiteName: "group.com.rprieto.andenlibre")
         let cached = readEntry(defaults: defaults)
-        guard let defaults,
-              let baseURL = defaults.string(forKey: "widget_supabase_url"),
-              let anonKey = defaults.string(forKey: "widget_supabase_anon_key"),
-              let stationCode = selectedStation(defaults: defaults).code.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let url = URL(string: "\(baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")))/functions/v1/adif-board?station=\(stationCode)&type=departures") else {
+        guard let defaults else {
             completion(timeline(for: cached))
             return
         }
+        let station = selectedStation(defaults: defaults)
+        let baseURL = defaults.string(forKey: "widget_supabase_url")
+            ?? "https://tzfmyfyecfzanjokeugy.supabase.co"
+        let anonKey = defaults.string(forKey: "widget_supabase_anon_key")
+            ?? "sb_publishable_inw5P8_x_530ztDwY7xnGg_gqlDCjrU"
 
-        var request = URLRequest(url: url, timeoutInterval: 8)
-        request.setValue(anonKey, forHTTPHeaderField: "apikey")
-        request.setValue("Bearer \(anonKey)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        URLSession.shared.dataTask(with: request) { data, response, _ in
+        fetchDepartures(
+            baseURL: baseURL,
+            anonKey: anonKey,
+            stationCode: station.code
+        ) { data in
             guard let data,
-                  (response as? HTTPURLResponse)?.statusCode == 200,
                   let board = try? JSONDecoder().decode(StationBoardResponse.self, from: data),
                   let encoded = try? JSONEncoder().encode(board.items),
                   let json = String(data: encoded, encoding: .utf8) else {
                 completion(timeline(for: cached))
                 return
             }
-            let station = selectedStation(defaults: defaults)
             defaults.set(json, forKey: "stationDeparturesJSON.\(station.code)")
-            defaults.set(ISO8601DateFormatter().string(from: Date()), forKey: "stationDeparturesUpdatedAt.\(station.code)")
+            defaults.set(json, forKey: "widget_board_\(station.code)")
+            defaults.set(
+                ISO8601DateFormatter().string(from: Date()),
+                forKey: "stationDeparturesUpdatedAt.\(station.code)"
+            )
             completion(timeline(for: readEntry(defaults: defaults)))
+        }
+    }
+
+    private func fetchDepartures(
+        baseURL: String,
+        anonKey: String,
+        stationCode: String,
+        completion: @escaping (Data?) -> Void
+    ) {
+        let cleanBaseURL = baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let functionURL = URL(string: "\(cleanBaseURL)/functions/v1/adif-board") else {
+            completion(nil)
+            return
+        }
+
+        var request = URLRequest(url: functionURL, timeoutInterval: 8)
+        request.httpMethod = "POST"
+        request.setValue(anonKey, forHTTPHeaderField: "apikey")
+        request.setValue("Bearer \(anonKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(
+            withJSONObject: ["stationCode": stationCode, "direction": "departures"],
+            options: []
+        )
+
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            if let data,
+               (response as? HTTPURLResponse)?.statusCode == 200 {
+                completion(data)
+                return
+            }
+            fetchCachedREST(
+                baseURL: cleanBaseURL,
+                anonKey: anonKey,
+                stationCode: stationCode,
+                completion: completion
+            )
         }.resume()
     }
 
@@ -162,7 +345,9 @@ private struct StationDeparturesProvider: TimelineProvider {
         let station = defaults.map { selectedStation(defaults: $0) }
         let stationCode = station?.code ?? "22100"
         let stationName = station?.name ?? "Ourense"
-        let json = defaults?.string(forKey: "stationDeparturesJSON.\(stationCode)") ?? "[]"
+        let json = defaults?.string(forKey: "widget_board_\(stationCode)")
+            ?? defaults?.string(forKey: "stationDeparturesJSON.\(stationCode)")
+            ?? "[]"
         let decoded = (try? JSONDecoder().decode([CachedDeparture].self, from: Data(json.utf8))) ?? []
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_GB")

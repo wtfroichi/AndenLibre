@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart'
     show BarcodeCapture, BarcodeFormat, MobileScanner, MobileScannerController;
 import 'package:app_settings/app_settings.dart';
+import 'package:screen_brightness/screen_brightness.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/adif_stations.dart';
 import '../../core/constants/app_strings.dart';
@@ -43,6 +44,27 @@ class TicketDetailSheet extends StatefulWidget {
 class _TicketDetailSheetState extends State<TicketDetailSheet> {
   bool _isActivityRunning = false;
   bool _isActivityLoading = false;
+  bool _barcodeBrightnessEnabled = false;
+
+  @override
+  void dispose() {
+    if (_barcodeBrightnessEnabled) {
+      ScreenBrightness().resetApplicationScreenBrightness();
+    }
+    super.dispose();
+  }
+
+  Future<void> _toggleBarcodeBrightness() async {
+    try {
+      if (_barcodeBrightnessEnabled) {
+        await ScreenBrightness().resetApplicationScreenBrightness();
+      } else {
+        await ScreenBrightness().setApplicationScreenBrightness(1.0);
+      }
+      if (!mounted) return;
+      setState(() => _barcodeBrightnessEnabled = !_barcodeBrightnessEnabled);
+    } catch (_) {}
+  }
 
   bool _supportsPlayRenfe(TicketModel ticket) {
     final service = '${ticket.trainType} ${ticket.trainNumber}'.toUpperCase();
@@ -413,22 +435,32 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                IconButton(
-                  tooltip: AppStrings.ticketClose,
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppTheme.adifPrimary,
-                    foregroundColor: Colors.white,
-                    shape: const CircleBorder(),
-                  ),
-                  icon: const Icon(Icons.close_rounded),
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: onSurfaceVariant.withValues(alpha: 0.38),
+                  borderRadius: BorderRadius.circular(999),
                 ),
-              ],
+              ),
             ),
-            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: TextButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  backgroundColor: AppTheme.adifPrimary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(44, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: const Text(AppStrings.ticketClose),
+              ),
+            ),
+            const SizedBox(height: 8),
 
             // Main Dynamic Pass Header
             GlassContainer(
@@ -473,7 +505,7 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Route
+                  // Route and times share one aligned two-row layout.
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -481,23 +513,14 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              originCode,
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w900,
-                                color: onSurface,
-                              ),
-                            ),
+                            Text(originCode,
+                                style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w900,
+                                    color: onSurface)),
                             if (origin != originCode)
                               _StationMarquee(
                                   text: origin, color: onSurfaceVariant),
-                            const SizedBox(height: 6),
-                            Text(_formatTime(widget.ticket.departureTime),
-                                style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: onSurface)),
                           ],
                         ),
                       ),
@@ -510,26 +533,49 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(
-                              destinationCode,
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w900,
-                                color: onSurface,
-                              ),
-                            ),
+                            Text(destinationCode,
+                                style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w900,
+                                    color: onSurface)),
                             if (destination != destinationCode)
                               _StationMarquee(
                                   text: destination,
                                   color: onSurfaceVariant,
                                   alignment: Alignment.centerRight),
-                            const SizedBox(height: 6),
-                            Text(_formatTime(widget.ticket.arrivalTime),
-                                style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: onSurface)),
                           ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _formatTime(widget.ticket.departureTime),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 44),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            _formatTime(widget.ticket.arrivalTime),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: onSurface,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -574,12 +620,8 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: _buildInfoItem(
-                              'SERIE',
-                              widget.ticket.trainSeries ?? '—',
-                              onSurface,
-                              onSurfaceVariant,
-                            ),
+                            child: _buildSeriesSelector(
+                                onSurface, onSurfaceVariant),
                           ),
                         ],
                       );
@@ -609,12 +651,17 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                 ),
                 child: Column(
                   children: [
-                    SizedBox(
-                      width: 220,
-                      height: barcode.format == BarcodeType.pdf417 ? 140 : 180,
-                      child: _buildBarcode(
-                        barcode,
-                        barcodeData,
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _toggleBarcodeBrightness,
+                      child: SizedBox(
+                        width: 220,
+                        height:
+                            barcode.format == BarcodeType.pdf417 ? 140 : 180,
+                        child: _buildBarcode(
+                          barcode,
+                          barcodeData,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -631,9 +678,11 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      AppStrings.ticketBrightnessHint,
-                      style: TextStyle(
+                    Text(
+                      _barcodeBrightnessEnabled
+                          ? 'Brillo máximo activado · Toca de novo para restaurar'
+                          : AppStrings.ticketBrightnessHint,
+                      style: const TextStyle(
                         fontSize: 11,
                         color: Colors.black54,
                       ),
@@ -880,6 +929,92 @@ class _TicketDetailSheetState extends State<TicketDetailSheet> {
             color: onSurface,
             fontWeight: FontWeight.w600,
             fontSize: 13,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSeriesSelector(Color onSurface, Color onSurfaceVariant) {
+    const series = <String>[
+      'S-106 (Avril)',
+      'S-112',
+      'S-102',
+      'S-103',
+      'S-130',
+      'S-730',
+      'S-121',
+      'S-114',
+      'S-104',
+      'S-449',
+      'S-599',
+      'S-447',
+      'Civia',
+      'Outra / Sen especificar',
+    ];
+    final value = widget.ticket.trainSeries ?? '—';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'SERIE',
+          style: TextStyle(
+            color: onSurfaceVariant,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 2),
+        PopupMenuButton<String>(
+          onSelected: (selected) async {
+            await widget.onUpdate(
+              widget.ticket.copyWith(trainSeries: selected),
+            );
+          },
+          color: AppTheme.getSurfaceColor(context),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          itemBuilder: (_) => [
+            for (final item in series)
+              PopupMenuItem<String>(
+                value: item,
+                child: Text(item),
+              ),
+          ],
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppTheme.adifTeal.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: AppTheme.adifTeal.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: onSurface,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.expand_more_rounded,
+                  size: 16,
+                  color: onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ],

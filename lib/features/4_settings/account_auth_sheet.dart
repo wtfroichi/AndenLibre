@@ -53,7 +53,9 @@ class _AccountAuthSheetState extends State<AccountAuthSheet> {
       return;
     }
     _isClosing = true;
-    Navigator.of(context).pop();
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
   bool get _hasValidEmail => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
@@ -103,7 +105,9 @@ class _AccountAuthSheetState extends State<AccountAuthSheet> {
             _emailController.text,
             _codeController.text,
           );
-          if (mounted) Navigator.of(context).pop();
+          if (mounted && Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
         }
       } else if (_isCreatingAccount) {
         final signedIn = await widget.authSyncService.signUpWithPassword(
@@ -112,7 +116,7 @@ class _AccountAuthSheetState extends State<AccountAuthSheet> {
         );
         if (!mounted) return;
         if (signedIn) {
-          Navigator.of(context).pop();
+          if (Navigator.of(context).canPop()) Navigator.of(context).pop();
         } else {
           setState(() {
             _message = AppStrings.accountCheckEmail;
@@ -124,7 +128,9 @@ class _AccountAuthSheetState extends State<AccountAuthSheet> {
           _emailController.text,
           _passwordController.text,
         );
-        if (mounted) Navigator.of(context).pop();
+        if (mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       }
     } on AuthSyncException catch (error) {
       if (!mounted) return;

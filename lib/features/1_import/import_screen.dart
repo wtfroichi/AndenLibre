@@ -28,6 +28,7 @@ class ImportScreen extends StatefulWidget {
   final AdifLiveRepository adifRepository;
   final VoidCallback onTicketImported;
   final VoidCallback onShowDepartures;
+  final VoidCallback onShowPastTrips;
   final String defaultStationCode;
 
   const ImportScreen({
@@ -36,6 +37,7 @@ class ImportScreen extends StatefulWidget {
     required this.adifRepository,
     required this.onTicketImported,
     required this.onShowDepartures,
+    required this.onShowPastTrips,
     required this.defaultStationCode,
   });
 
@@ -1133,6 +1135,8 @@ class _ImportScreenState extends State<ImportScreen> {
               TravelHistorySection(
                 repository: widget.ticketRepository,
                 onOpenTicket: _showTicketDetails,
+                compact: true,
+                onOpenPastTrips: widget.onShowPastTrips,
               ),
               if (_statusMessage != null) ...[
                 const SizedBox(height: 16),

@@ -190,17 +190,17 @@ class TicketCard extends StatelessWidget {
               final predictedPlatform = livePlatform == null
                   ? info?.predictedPlatform ?? ticket.predictedPlatform
                   : null;
-              return Wrap(
-                spacing: 12,
-                runSpacing: 10,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              return Row(
                 children: [
                   _buildDetailChip(AppStrings.ticketCar, ticket.coach,
                       onSurface, onSurfaceVariant),
+                  const SizedBox(width: 8),
                   _buildDetailChip(AppStrings.ticketSeat, ticket.seat,
                       onSurface, onSurfaceVariant),
+                  const SizedBox(width: 8),
                   _buildDetailChip(AppStrings.ticketClass, ticket.seatClass,
                       onSurface, onSurfaceVariant),
+                  const Spacer(),
                   _buildPlatformPill(
                     AppStrings.ticketPlatform,
                     livePlatform ??

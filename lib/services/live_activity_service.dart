@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/adif_stations.dart';
@@ -195,6 +196,9 @@ class LiveActivityService {
       'coach': _nonEmpty(ticket.coach),
       'seat': _nonEmpty(ticket.seat),
       'progress': _tripProgress(ticket),
+      'departureEpochMs': ticket.departureTime.millisecondsSinceEpoch,
+      'arrivalEpochMs': ticket.arrivalTime.millisecondsSinceEpoch,
+      'intermediateStopsJson': jsonEncode(<Map<String, dynamic>>[]),
       'statusText': _nonEmpty(AppStrings.stationStatusOnTime),
     };
 

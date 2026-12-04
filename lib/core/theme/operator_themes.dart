@@ -48,7 +48,7 @@ abstract final class OperatorThemes {
   static const Map<RailOperator, OperatorStyle> registry = {
     // General Renfe identity.
     RailOperator.renfe: OperatorStyle(
-      name: 'RENFE',
+      name: 'RENFE REGIONAL',
       primary: Color(0xFF680A51),
       secondary: Color(0xFF8E136F),
       accent: Color(0xFFE20074),
@@ -244,7 +244,12 @@ abstract final class OperatorThemes {
         value.contains('TRENHOTEL')) {
       return 'INTERCITY';
     }
-    if (value.contains('AVE')) return 'AVE';
+    if (value.contains('AVE')) {
+      return 'AVE';
+    }
+    if (value.contains('EUROMED') || value.contains('AVE EUROMED')) {
+      return 'AVE EUROMED';
+    }
     if (value.contains('REGIONAL') ||
         value.contains('REG EXP') ||
         value.contains('REGIONAL EXPRES') ||

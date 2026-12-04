@@ -113,7 +113,11 @@ class TicketModel {
 
   Duration get travelDuration => arrivalTime.difference(departureTime);
 
-  TicketModel copyWith({TicketBarcode? barcode}) => TicketModel(
+  TicketModel copyWith({
+    TicketBarcode? barcode,
+    String? trainSeries,
+  }) =>
+      TicketModel(
         id: id,
         operator: operator,
         origin: origin,
@@ -124,7 +128,7 @@ class TicketModel {
         arrivalTime: arrivalTime,
         trainNumber: trainNumber,
         trainType: trainType,
-        trainSeries: trainSeries,
+        trainSeries: trainSeries ?? this.trainSeries,
         coach: coach,
         seat: seat,
         seatClass: seatClass,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,6 +31,7 @@ class AuthSyncService extends ChangeNotifier with WidgetsBindingObserver {
   final LocalTicketRepository _localRepository;
   final SettingsService _settingsService;
   StreamSubscription<AuthState>? _authSubscription;
+  StreamSubscription<Uri>? _appLinkSubscription;
   Future<void>? _syncTask;
   Future<void> _outboxWrite = Future<void>.value();
   List<Map<String, dynamic>> _outbox = [];
@@ -40,6 +42,7 @@ class AuthSyncService extends ChangeNotifier with WidgetsBindingObserver {
   bool _isSyncing = false;
   bool _hasSynced = false;
   String? _syncError;
+  bool _authLinkVerified = false;
 
   AuthSyncService({
     required LocalTicketRepository localRepository,
@@ -54,6 +57,13 @@ class AuthSyncService extends ChangeNotifier with WidgetsBindingObserver {
   bool get isSyncing => _isSyncing;
   bool get hasSynced => _hasSynced;
   String? get syncError => _syncError;
+  bool get authLinkVerified => _authLinkVerified;
+
+  bool consumeAuthLinkConfirmation() {
+    final confirmed = _authLinkVerified;
+    _authLinkVerified = false;
+    return confirmed;
+  }
 
   String? get _emailRedirectTo =>
       kIsWeb ? null : 'andenlibre://login-callback/';
@@ -61,6 +71,16 @@ class AuthSyncService extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> initialize() async {
     if (_initialized) return;
     WidgetsBinding.instance.addObserver(this);
+    if (!kIsWeb) {
+      final appLinks = AppLinks();
+      try {
+        final initialLink = await appLinks.getInitialLink();
+        if (initialLink != null) await handleAuthDeepLink(initialLink);
+      } catch (_) {}
+      _appLinkSubscription = appLinks.uriLinkStream.listen(
+        (uri) => unawaited(handleAuthDeepLink(uri)),
+      );
+    }
     try {
       final preferences = await SharedPreferences.getInstance();
       final storedOutbox = preferences.getString(_outboxKey);
@@ -139,6 +159,21 @@ class AuthSyncService extends ChangeNotifier with WidgetsBindingObserver {
       );
     } catch (error) {
       throw AuthSyncException(_authErrorMessage(error));
+    }
+  }
+
+  Future<void> handleAuthDeepLink(Uri uri) async {
+    if (uri.scheme != 'andenlibre' || uri.host != 'login-callback') return;
+    try {
+      await _client.auth.getSessionFromUrl(uri);
+      _authLinkVerified = true;
+      notifyListeners();
+    } on AuthException catch (error) {
+      _syncError = _authErrorMessage(error);
+      notifyListeners();
+    } catch (_) {
+      _syncError = AppStrings.accountConnectionFailed;
+      notifyListeners();
     }
   }
 
@@ -481,6 +516,7 @@ class AuthSyncService extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_authSubscription?.cancel());
+    unawaited(_appLinkSubscription?.cancel());
     super.dispose();
   }
 }

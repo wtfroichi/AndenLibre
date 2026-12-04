@@ -3,7 +3,7 @@
 abstract final class AppStrings {
   // App General
   static const String appName = 'AndénLibre';
-  static const String appVersion = '1.1.1 (Build 1)';
+  static const String appVersion = '1.1.1 (Build 7)';
 
   // Bottom Navigation Bar
   static const String navHome = 'Inicio';
@@ -243,15 +243,15 @@ abstract final class AppStrings {
   static const String mapFilterHighSpeed = 'AVE / AVANT / AVLO';
   static const String mapFilterIntercityRegional = 'Intercity / Rexional';
   static const String mapFilterCercanias = 'Cercanías';
-  static const String mapShortHighSpeed = 'AV / AVANT / AVLO';
-  static const String mapShortIntercityRegional = 'IC / REG.';
-  static const String mapShortCercanias = 'CERC.';
-  static const String mapNorthLocked = 'Norte fixo';
+  static const String mapShortHighSpeed = 'AV';
+  static const String mapShortIntercityRegional = 'IC / REG';
+  static const String mapShortCercanias = 'CERC';
+  static const String mapNorthLocked = 'Norte fixado';
   static const String mapOrientNorth = 'Orientar ao norte';
   static const String mapCenterLocation = 'Centrar na miña localización';
-  static const String mapSpainOverview = 'Amosar a vista xeral de España';
+  static const String mapSpainOverview = 'Amosar a vista xeral';
   static const String mapLocationUnavailable =
-      'Non se puido obter a túa localización.';
+      'Non se puido obter a localización.';
   static const String mapZoomIn = 'Achegar';
   static const String mapZoomOut = 'Afastar';
   static const String mapUnclassified = 'Sen categoría';
@@ -280,7 +280,7 @@ abstract final class AppStrings {
   static const String settingsThemeTitle = 'Tema da aplicación';
   static const String settingsThemeDescription =
       'Escolle unha cor de interface. As cores de RENFE e ADIF mantéñense.';
-  static const String themeAdif = 'ADIF';
+  static const String themeAdif = 'Predeterminado';
   static const String themeOcean = 'Azul atlántico';
   static const String themeAmethyst = 'Amatista';
   static const String themeCoral = 'Coral';
@@ -378,6 +378,8 @@ abstract final class AppStrings {
       'Inicia sesión para sincronizar os billetes.';
   static const String accountSignOutFailed =
       'Non se puido pechar a sesión. Téntao de novo.';
+  static const String accountSessionVerified =
+      'Sesión verificada correctamente';
   static const String accountEmailRequired = 'Escribe un correo válido.';
   static const String accountPasswordRequired = 'Escribe o contrasinal.';
   static const String accountCodeRequired = 'Escribe o código de seis cifras.';

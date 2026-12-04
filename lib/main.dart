@@ -231,6 +231,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   void _onAuthChanged() {
     if (!mounted) return;
+    if (widget.authSyncService.consumeAuthLinkConfirmation()) {
+      rootScaffoldMessengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text(AppStrings.accountSessionVerified)),
+      );
+    }
     final signedIn = widget.authSyncService.isSignedIn;
     setState(() {
       if (signedIn && !_wasSignedIn) _currentIndex = 0;
@@ -311,6 +316,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 adifRepository: widget.adifRepository,
                 onTicketImported: () => setState(() => _currentIndex = 1),
                 onShowDepartures: () => setState(() => _currentIndex = 2),
+                onShowPastTrips: () {
+                  setState(() => _currentIndex = 1);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _ticketsScreenKey.currentState?.openPastTrips();
+                  });
+                },
                 defaultStationCode: widget.settingsService.defaultStationCode,
               ),
               ticketsScreen,

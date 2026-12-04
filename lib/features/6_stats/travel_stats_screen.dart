@@ -12,11 +12,17 @@ import '../../services/ticket_repository.dart';
 class TravelHistorySection extends StatefulWidget {
   final TicketRepository repository;
   final ValueChanged<TicketModel> onOpenTicket;
+  final VoidCallback? onOpenPastTrips;
+  final bool compact;
+  final bool initialExpanded;
 
   const TravelHistorySection({
     super.key,
     required this.repository,
     required this.onOpenTicket,
+    this.onOpenPastTrips,
+    this.compact = false,
+    this.initialExpanded = false,
   });
 
   @override
@@ -24,7 +30,8 @@ class TravelHistorySection extends StatefulWidget {
 }
 
 class _TravelHistorySectionState extends State<TravelHistorySection> {
-  bool _expanded = false;
+  late bool _expanded = widget.initialExpanded;
+  int _recapTab = 0;
 
   double _distance(TicketModel ticket) {
     final from = stationCoordinatesByCode[ticket.originCode];
@@ -64,6 +71,37 @@ class _TravelHistorySectionState extends State<TravelHistorySection> {
             .where((code) => code.isNotEmpty)
             .toSet();
 
+        if (widget.compact) {
+          return InkWell(
+            onTap: widget.onOpenPastTrips,
+            borderRadius: BorderRadius.circular(20),
+            child: GlassContainer(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              borderRadius: 20,
+              child: Row(
+                children: [
+                  const Icon(Icons.history, color: AppTheme.adifTeal),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.statsTitle,
+                            style: textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700)),
+                        Text('${past.length} · ${l10n.statsTrips}',
+                            style: textTheme.bodySmall
+                                ?.copyWith(color: secondary)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_rounded),
+                ],
+              ),
+            ),
+          );
+        }
+
         return GlassContainer(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
           borderRadius: 20,
@@ -102,16 +140,32 @@ class _TravelHistorySectionState extends State<TravelHistorySection> {
               ),
               if (_expanded) ...[
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _metric(context, l10n.statsDistance, '${km.round()} km'),
-                    _metric(context, l10n.statsHours,
-                        '${minutes ~/ 60}h ${minutes % 60}m'),
-                    _metric(context, l10n.statsStations, '${stations.length}'),
+                SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(value: 0, label: Text('Resumo')),
+                    ButtonSegment(value: 1, label: Text('Rutas')),
+                    ButtonSegment(value: 2, label: Text('Trens')),
                   ],
+                  selected: {_recapTab},
+                  onSelectionChanged: (value) =>
+                      setState(() => _recapTab = value.first),
                 ),
+                const SizedBox(height: 10),
+                if (_recapTab == 0)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _metric(context, l10n.statsDistance, '${km.round()} km'),
+                      _metric(context, l10n.statsHours,
+                          '${minutes ~/ 60}h ${minutes % 60}m'),
+                      _metric(
+                          context, l10n.statsStations, '${stations.length}'),
+                      _metric(context, l10n.statsTrips, '${past.length}'),
+                    ],
+                  ),
+                if (_recapTab == 1) _stationAndCorridorBreakdown(context, past),
+                if (_recapTab == 2) _operatorAndSeriesBreakdown(context, past),
                 const SizedBox(height: 8),
                 if (past.isEmpty)
                   Padding(
@@ -139,6 +193,80 @@ class _TravelHistorySectionState extends State<TravelHistorySection> {
           ),
         );
       },
+    );
+  }
+
+  Widget _stationAndCorridorBreakdown(
+    BuildContext context,
+    List<TicketModel> past,
+  ) {
+    final stationCounts = <String, int>{};
+    final corridorCounts = <String, int>{};
+    for (final ticket in past) {
+      for (final station in [
+        ticket.origin,
+        ticket.destination,
+      ]) {
+        stationCounts[station] = (stationCounts[station] ?? 0) + 1;
+      }
+      final corridor = '${ticket.origin} → ${ticket.destination}';
+      corridorCounts[corridor] = (corridorCounts[corridor] ?? 0) + 1;
+    }
+    final stations = stationCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final corridors = corridorCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Estacións máis visitadas',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        for (final entry in stations.take(5))
+          Text('${entry.key} · ${entry.value}',
+              style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 10),
+        Text('Corredores principais',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        for (final entry in corridors.take(5))
+          Text('${entry.key} · ${entry.value}',
+              style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
+
+  Widget _operatorAndSeriesBreakdown(
+    BuildContext context,
+    List<TicketModel> past,
+  ) {
+    final operatorCounts = <String, int>{};
+    final seriesCounts = <String, int>{};
+    for (final ticket in past) {
+      final operatorName = ticket.operator.name.toUpperCase();
+      operatorCounts[operatorName] = (operatorCounts[operatorName] ?? 0) + 1;
+      final series = ticket.trainSeries?.trim();
+      if (series != null && series.isNotEmpty) {
+        seriesCounts[series] = (seriesCounts[series] ?? 0) + 1;
+      }
+    }
+    final operators = operatorCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final series = seriesCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Operadores', style: Theme.of(context).textTheme.titleSmall),
+        for (final entry in operators.take(5))
+          Text('${entry.key} · ${entry.value}',
+              style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 10),
+        Text('Series', style: Theme.of(context).textTheme.titleSmall),
+        for (final entry in series.take(5))
+          Text('${entry.key} · ${entry.value}',
+              style: Theme.of(context).textTheme.bodySmall),
+      ],
     );
   }
 

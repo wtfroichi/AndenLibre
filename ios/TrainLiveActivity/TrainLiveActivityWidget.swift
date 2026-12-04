@@ -32,6 +32,14 @@ private enum ActivityData {
     static func operatorLabel(context: ActivityViewContext<TrainActivityAttributes>) -> String {
         string(TrainLiveActivityPayloadKey.operatorName, context: context).uppercased()
     }
+
+    static func liveProgress(context: ActivityViewContext<TrainActivityAttributes>) -> Double {
+        let departure = number("departureEpochMs", context: context) / 1000
+        let arrival = number("arrivalEpochMs", context: context) / 1000
+        guard arrival > departure else { return 0 }
+        let now = Date().timeIntervalSince1970
+        return min(max((now - departure) / (arrival - departure), 0), 1)
+    }
 }
 
 struct TrainLiveActivityWidget: Widget {
@@ -44,7 +52,7 @@ struct TrainLiveActivityWidget: Widget {
             let origin = ActivityData.string(TrainLiveActivityPayloadKey.originCode, context: context)
             let destination = ActivityData.string(TrainLiveActivityPayloadKey.destinationCode, context: context)
             let platform = ActivityData.string(TrainLiveActivityPayloadKey.platform, context: context)
-            let progress = min(max(ActivityData.number(TrainLiveActivityPayloadKey.progress, context: context), 0), 1)
+            let progress = ActivityData.liveProgress(context: context)
             let accent = ActivityData.color("operatorAccent", context: context)
             let primary = ActivityData.color("operatorPrimary", context: context)
 
@@ -77,7 +85,7 @@ struct TrainLiveActivityWidget: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                routeProgress(progress, accent: accent)
+                routeProgress(progress, accent: accent, context: context)
                         .padding(.top, 4)
                 }
             } compactLeading: {
@@ -99,7 +107,7 @@ struct TrainLiveActivityWidget: Widget {
     private func lockScreenView(
         _ context: ActivityViewContext<TrainActivityAttributes>
     ) -> some View {
-        let progress = min(max(ActivityData.number(TrainLiveActivityPayloadKey.progress, context: context), 0), 1)
+        let progress = ActivityData.liveProgress(context: context)
         let coach = ActivityData.string(TrainLiveActivityPayloadKey.coach, context: context)
         let accent = ActivityData.color("operatorAccent", context: context)
         let primary = ActivityData.color("operatorPrimary", context: context)
@@ -134,7 +142,7 @@ struct TrainLiveActivityWidget: Widget {
                 }
             }
 
-            routeProgress(progress, accent: accent)
+            routeProgress(progress, accent: accent, context: context)
 
             HStack(alignment: .center) {
                 Label(ActivityData.string(TrainLiveActivityPayloadKey.trainNumber, context: context), systemImage: "train.side.front.car")
@@ -183,9 +191,18 @@ struct TrainLiveActivityWidget: Widget {
         }
     }
 
-    private func routeProgress(_ progress: Double, accent: Color) -> some View {
+    private func routeProgress(
+        _ progress: Double,
+        accent: Color,
+        context: ActivityViewContext<TrainActivityAttributes>
+    ) -> some View {
         GeometryReader { geometry in
             let trackWidth = max(geometry.size.width - 14, 0)
+            let departure = ActivityData.number("departureEpochMs", context: context) / 1000
+            let arrival = ActivityData.number("arrivalEpochMs", context: context) / 1000
+            let stopJSON = ActivityData.string("intermediateStopsJson", context: context)
+            let stopData = Data(stopJSON.utf8)
+            let stops = (try? JSONSerialization.jsonObject(with: stopData) as? [[String: Any]]) ?? []
 
             ZStack(alignment: .leading) {
                 Capsule()
@@ -194,6 +211,18 @@ struct TrainLiveActivityWidget: Widget {
                 Capsule()
                     .fill(accent)
                     .frame(width: trackWidth * progress, height: 3)
+                ForEach(Array(stops.enumerated()), id: \.offset) { item in
+                    let stop = item.element
+                    let stopTime = Double("\(stop["stopTime"] ?? stop["arrivalTime"] ?? 0)") ?? 0
+                    let stopRatio = arrival > departure
+                        ? min(max((stopTime - departure) / (arrival - departure), 0), 1)
+                        : 0
+                    Circle()
+                        .fill(stopRatio <= progress ? accent : .white.opacity(0.55))
+                        .overlay(Circle().stroke(.white.opacity(0.8), lineWidth: 0.5))
+                        .frame(width: 7, height: 7)
+                        .offset(x: trackWidth * CGFloat(stopRatio))
+                }
                 Circle()
                     .fill(.white.opacity(0.55))
                     .frame(width: 7, height: 7)

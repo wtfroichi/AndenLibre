@@ -6,6 +6,7 @@ import '../../services/ticket_repository.dart';
 import '../../l10n/app_localizations.dart';
 import 'ticket_card.dart';
 import 'ticket_detail_sheet.dart';
+import '../6_stats/travel_stats_screen.dart';
 
 enum _TripPeriod { upcoming, past }
 
@@ -27,6 +28,15 @@ class TicketsScreenState extends State<TicketsScreen> {
   _TripPeriod _period = _TripPeriod.upcoming;
   _DateFilter _dateFilter = _DateFilter.all;
   DateTime? _selectedDate;
+
+  void openPastTrips() {
+    if (!mounted) return;
+    setState(() {
+      _period = _TripPeriod.past;
+      _dateFilter = _DateFilter.all;
+      _selectedDate = null;
+    });
+  }
 
   void openTicketById(String ticketId) {
     TicketModel? ticket;
@@ -117,6 +127,15 @@ class TicketsScreenState extends State<TicketsScreen> {
                   _buildPeriodSelector(),
                   const SizedBox(height: 12),
                   _buildDateFilters(),
+                  if (_period == _TripPeriod.past) ...[
+                    const SizedBox(height: 12),
+                    TravelHistorySection(
+                      repository: widget.ticketRepository,
+                      onOpenTicket: (ticket) =>
+                          _showTicketDetails(context, ticket),
+                      initialExpanded: true,
+                    ),
+                  ],
                 ],
               ),
             ),

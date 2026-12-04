@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -214,8 +215,9 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
           child: GlassContainer(
             padding: const EdgeInsets.all(22),
             borderRadius: 24,
-            backgroundColor:
-                AppTheme.getSurfaceColor(context).withValues(alpha: 0.94),
+            backgroundColor: AppTheme.getSurfaceColor(context).withValues(
+              alpha: AppTheme.isDark(context) ? 0.88 : 0.94,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -399,58 +401,74 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
           top: 4,
           left: 12,
           right: 12,
-          child: Column(
-            children: [
-              GlassContainer(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                borderRadius: 22,
-                child: Row(
-                  children: [
-                    Icon(Icons.search_rounded,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    const SizedBox(width: 10),
-                    Expanded(child: _stationSearch()),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        AppStrings.mapVisibleCount(
-                          _visibleTrains.length,
-                          _trains.length,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style:
-                            Theme.of(context).textTheme.labelMedium?.copyWith(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Column(
+                children: [
+                  GlassContainer(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    borderRadius: 22,
+                    backgroundColor: AppTheme.getSurfaceColor(context)
+                        .withValues(alpha: isDark ? 0.88 : 0.92),
+                    borderColor: AppTheme.getGlassBorder(context),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search_rounded,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant),
+                        const SizedBox(width: 10),
+                        Expanded(child: _stationSearch()),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            AppStrings.mapVisibleCount(
+                              _visibleTrains.length,
+                              _trains.length,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurfaceVariant,
                                   fontWeight: FontWeight.w600,
                                 ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  GlassContainer(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    borderRadius: 22,
+                    backgroundColor: AppTheme.getSurfaceColor(context)
+                        .withValues(alpha: isDark ? 0.88 : 0.92),
+                    borderColor: AppTheme.getGlassBorder(context),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _allFilterChip(),
+                          for (final category in TrainCategory.values) ...[
+                            const SizedBox(width: 6),
+                            _filterChip(category),
+                          ],
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              GlassContainer(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                borderRadius: 22,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _allFilterChip(),
-                      for (final category in TrainCategory.values) ...[
-                        const SizedBox(width: 6),
-                        _filterChip(category),
-                      ],
-                    ],
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
         Positioned(

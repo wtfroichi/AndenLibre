@@ -123,27 +123,27 @@ abstract final class AdifStations {
         code: '05400', name: 'Ribadeo', province: 'Lugo', adifCode: '05400'),
     StationInfo(
         code: '17000',
-        name: 'Madrid-Chamartín',
+        name: 'Madrid - Chamartín',
         province: 'Madrid',
         adifCode: '17000'),
     StationInfo(
         code: '18000',
-        name: 'Madrid-Puerta de Atocha',
+        name: 'Madrid - Puerta de Atocha',
         province: 'Madrid',
         adifCode: '18000'),
     StationInfo(
         code: '71801',
-        name: 'Barcelona-Sants',
+        name: 'Barcelona - Sants',
         province: 'Barcelona',
         adifCode: '71801'),
     StationInfo(
         code: '03216',
-        name: 'Valencia Joaquín Sorolla',
+        name: 'Valencia - Joaquín Sorolla',
         province: 'Valencia',
         adifCode: '03216'),
     StationInfo(
         code: '51003',
-        name: 'Sevilla-Santa Justa',
+        name: 'Sevilla - Santa Justa',
         province: 'Sevilla',
         adifCode: '51003'),
     StationInfo(
@@ -158,7 +158,7 @@ abstract final class AdifStations {
         adifCode: '70600'),
     StationInfo(
         code: '10600',
-        name: 'Valladolid-Campo Grande',
+        name: 'Valladolid - Campo Grande',
         province: 'Valladolid',
         adifCode: '10600'),
     StationInfo(
@@ -167,7 +167,7 @@ abstract final class AdifStations {
         code: '30100', name: 'Zamora', province: 'Zamora', adifCode: '30100'),
     StationInfo(
         code: '08004',
-        name: 'Segovia-Guiomar',
+        name: 'Segovia - Guiomar',
         province: 'Segovia',
         adifCode: '08004'),
     StationInfo(
@@ -182,7 +182,7 @@ abstract final class AdifStations {
         adifCode: '30200'),
     StationInfo(
         code: '30204',
-        name: 'A Gudiña-Porta de Galicia',
+        name: 'A Gudiña - Porta de Galicia',
         province: 'Ourense',
         adifCode: '30204'),
     StationInfo(
@@ -194,17 +194,17 @@ abstract final class AdifStations {
         code: '61200', name: 'Murcia', province: 'Murcia', adifCode: '61200'),
     StationInfo(
         code: '13200',
-        name: 'Bilbao-Abando',
+        name: 'Bilbao - Abando',
         province: 'Bizkaia',
         adifCode: '13200'),
     StationInfo(
         code: '11511',
-        name: 'Donostia-San Sebastián',
+        name: 'Donostia - San Sebastián',
         province: 'Gipuzkoa',
         adifCode: '11511'),
     StationInfo(
         code: '11208',
-        name: 'Vitoria-Gasteiz',
+        name: 'Vitoria - Gasteiz',
         province: 'Araba',
         adifCode: '11208'),
     StationInfo(
@@ -218,7 +218,7 @@ abstract final class AdifStations {
         adifCode: '14223'),
     StationInfo(
         code: '11014',
-        name: 'Burgos-Rosa Manzano',
+        name: 'Burgos - Rosa Manzano',
         province: 'Burgos',
         adifCode: '11014'),
     StationInfo(
@@ -262,12 +262,12 @@ abstract final class AdifStations {
         code: '79300', name: 'Girona', province: 'Girona', adifCode: '79300'),
     StationInfo(
         code: '79316',
-        name: 'Figueres-Vilafant',
+        name: 'Figueres - Vilafant',
         province: 'Girona',
         adifCode: '79316'),
     StationInfo(
         code: '78400',
-        name: 'Lleida-Pirineus',
+        name: 'Lleida - Pirineus',
         province: 'Lleida',
         adifCode: '78400'),
     StationInfo(
@@ -277,12 +277,12 @@ abstract final class AdifStations {
         adifCode: '65300'),
     StationInfo(
         code: '60600',
-        name: 'Albacete-Los Llanos',
+        name: 'Albacete - Los Llanos',
         province: 'Albacete',
         adifCode: '60600'),
     StationInfo(
         code: '03208',
-        name: 'Cuenca-Fernando Zóbel',
+        name: 'Cuenca - Fernando Zóbel',
         province: 'Cuenca',
         adifCode: '03208'),
     StationInfo(
@@ -303,17 +303,19 @@ abstract final class AdifStations {
     '08223': '22308',
     'OUR': '22100',
     'SCQ': '31400',
-    'LC': '31412',
-    'VGO-U': '22308',
-    'VGO-G': '22300',
-    'PO': '22200',
-    'LU': '20200',
-    'ML': '20100',
+    'LCG': '31412',
+    'URZ': '22308',
+    'GUI': '22300',
+    'PON': '22200',
+    'LGO': '20200',
+    'MAL': '20100',
     'MAD-CH': '17000',
+    'CHA': '17000',
+    'ATO': '17000',
     'MAD-AT': '18000',
     'BCN': '71801',
-    'LE': '15100',
-    'ZA': '30100',
+    'LEO': '15100',
+    'ZAM': '30100',
   };
 
   static const Map<String, String> _pdfAliases = {
